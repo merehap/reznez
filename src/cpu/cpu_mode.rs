@@ -40,6 +40,7 @@ pub struct CpuModeState {
     step_index: usize,
 
     mode: CpuMode,
+    prev_sub_state: Option<SubState>, // Used for logging purposes only.
 
     instruction: Instruction,
     code_point_address: CpuAddress,
@@ -53,6 +54,7 @@ impl CpuModeState {
             step_index: 0,
 
             mode: CpuMode::WaitingForRst,
+            prev_sub_state: None,
 
             instruction: Instruction::from_code_point(0), // Initial value ignored.
             code_point_address: CpuAddress::ZERO,
@@ -117,6 +119,12 @@ impl CpuModeState {
     }
 
     pub fn instruction(&mut self, instruction_code_point: u8, code_point_address: CpuAddress) {
+        self.prev_sub_state = if let CpuMode::Instruction { sub_state, .. } = self.mode {
+            Some(sub_state)
+        } else {
+            None
+        };
+
         self.code_point_address = code_point_address;
         self.mode = CpuMode::Instruction { sub_state: SubState::Normal, pending_sub_state: SubState::Normal };
 
@@ -127,6 +135,12 @@ impl CpuModeState {
     }
 
     pub fn interrupt_sequence(&mut self) {
+        self.prev_sub_state = if let CpuMode::Instruction { sub_state, .. } = self.mode {
+            Some(sub_state)
+        } else {
+            None
+        };
+
         self.mode = CpuMode::InterruptSequence;
 
         assert_eq!(self.step_index, 0);
@@ -162,6 +176,8 @@ impl CpuModeState {
     }
 
     pub fn step(&mut self) {
+        self.prev_sub_state = None;
+
         match self.mode {
             CpuMode::WaitingForRst => {
                 self.mode = CpuMode::FirstStep;
@@ -202,16 +218,27 @@ impl CpuModeState {
     }
 
     pub fn step_name(&self) -> String {
-        let name: String = match self.mode {
-            CpuMode::WaitingForRst => "WAIT".to_owned(),
-            CpuMode::FirstStep => "FIRST".to_owned(),
-            CpuMode::Instruction { sub_state: SubState::Normal, ..} => format!("{:?}{}", self.instruction.op_code(), self.step_index),
-            CpuMode::Instruction { sub_state: SubState::Oops, ..} => "OOPS".to_owned(),
-            CpuMode::Instruction { sub_state: SubState::BranchTaken, ..} => "BTAKEN".to_owned(),
-            CpuMode::Instruction { sub_state: SubState::BranchOops, ..} => "BOOPS".to_owned(),
-            CpuMode::InterruptSequence => format!("INT{}", self.step_index),
-            CpuMode::Jammed => "JAMMED".to_owned(),
+        let mut name: String = match (self.mode, self.prev_sub_state) {
+            (CpuMode::Jammed, _) => "JAMMED".to_owned(),
+            (CpuMode::WaitingForRst, _) => "WAIT".to_owned(),
+            (CpuMode::FirstStep, _) => "FIRST".to_owned(),
+            (_, Some(SubState::Oops)) => "OOPS".to_owned(),
+            (_, Some(SubState::BranchTaken)) => "BTAKEN".to_owned(),
+            (_, Some(SubState::BranchOops)) => "BOOPS".to_owned(),
+            (CpuMode::Instruction { sub_state: SubState::Normal, ..}, _) => format!("{:?}{}", self.instruction.op_code(), self.step_index),
+            (CpuMode::Instruction { sub_state: SubState::Oops, ..}, _) => "OOPS".to_owned(),
+            (CpuMode::Instruction { sub_state: SubState::BranchTaken, ..}, _) => "BTAKEN".to_owned(),
+            (CpuMode::Instruction { sub_state: SubState::BranchOops, ..}, _) => "BOOPS".to_owned(),
+            (CpuMode::InterruptSequence, _) => format!("INT{}", self.step_index),
         };
+
+        match self.prev_sub_state {
+            None | Some(SubState::Normal) => {}
+            Some(SubState::Oops) => name = "OOPS".to_owned(),
+            Some(SubState::BranchTaken) => name = "BTAKEN".to_owned(),
+            Some(SubState::BranchOops) => name = "BOOPS".to_owned(),
+        }
+
         format!("{name:<6}")
     }
 }
