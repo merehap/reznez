@@ -13,7 +13,7 @@ impl ApuClock {
         Self {
             total_cpu_cycles: 0,
             cpu_cycle: 0,
-            parity: CycleParity::Get,
+            parity: CycleParity::Put,
             step_mode: StepMode::FourStep,
             is_in_frame_irq_window: false,
         }

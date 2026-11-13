@@ -98,6 +98,7 @@ impl DmcDma {
         self.state = DmcDmaState::TryHalt;
         self.latest_action = DmcDmaAction::DoNothing;
 
+        // FIXME: Explicit abort no longer works properly.
         match self.puts_until_disabled {
             Some(0) => {
                 info!(target: "apuevents", "DMC DMA disabled instead of reloading (Explicit Abort).");
@@ -125,8 +126,8 @@ impl DmcDma {
             (State::TryHalt      , Write,   _) => (Action::DoNothing, State::TryHalt),
             (State::TryHalt      , Read ,   _) => (Action::Halt     , State::Dummy),
             (State::Dummy        , _    ,   _) => (Action::Dummy    , State::TryRead),
-            (State::TryRead      , _    , Get) => (Action::Align    , State::TryRead),
-            (State::TryRead      , _    , Put) => (Action::Read     , State::Idle),
+            (State::TryRead      , _    , Put) => (Action::Align    , State::TryRead),
+            (State::TryRead      , _    , Get) => (Action::Read     , State::Idle),
         };
 
         match self.puts_until_disabled {
