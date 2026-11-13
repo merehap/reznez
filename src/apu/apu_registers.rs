@@ -80,7 +80,7 @@ impl ApuRegisters {
         bus.apu_regs.disable_channels();
         CpuPinout::acknowledge_dmc_irq(bus);
         // At reset, $4017 should should be rewritten with last value written
-        bus.apu_regs.clock_reset_status.initialize();
+        bus.master_clock.apu_clock.reset();
         info!(target: "apuevents", "Frame IRQ acknowledged by RESET. APU Cycle: {}", bus.apu_clock().cpu_cycle());
         CpuPinout::acknowledge_frame_irq(bus);
         bus.apu_regs.frame_irq_status = false;
