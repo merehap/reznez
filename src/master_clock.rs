@@ -95,9 +95,12 @@ impl MasterClock {
         };
 
         //log::info!("Master clock half cycle {}", self.cpu_offset);
+        if self.ppu_offset == 8 {
+            self.ppu_offset = 0;
+        }
+
         match self.ppu_offset {
-            8 => {
-                self.ppu_offset = 0;
+            0 => {
                 self.is_last_dot_of_frame = self.ppu_clock.tick(signals).is_some();
                 self.ppu_first_half = true;
             }
@@ -105,7 +108,7 @@ impl MasterClock {
                 self.ppu_second_half = true;
             }
             0..=7 => {}
-            9.. => unreachable!(),
+            8.. => unreachable!(),
         }
 
         if self.cpu_offset == 0 {

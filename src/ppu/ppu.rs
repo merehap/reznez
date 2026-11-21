@@ -199,7 +199,7 @@ impl Ppu {
 
             let value = bus.secondary_oam.peek_head();
             bus.secondary_oam.write_at(row, value);
-            info!("Corrupting sprites {:X} and {:X} in OAM", 2 * u8::from(row), 2 * u8::from(row) + 1);
+            //info!("Corrupting sprites {:X} and {:X} in OAM", 2 * u8::from(row), 2 * u8::from(row) + 1);
             for i in 0..8 {
                 let value = bus.oam.peek(OamAddress::from_u8(i));
                 bus.oam.write(OamAddress::from_u8(8 * u8::from(row) + i), value);

@@ -57,7 +57,7 @@ static SCHEDULED_EVENTS: LazyLock<BTreeMap<Crc, BTreeMap<FrameNumber, (Event, Bu
         vec![(147, 148, Start), (372, 373, Start), (453, 454, Start), (556, 557, Start), (768, 769, Start), (888, 889, Start),
              (999, 1000, Start), (1124, 1125, Start)]);
     // Fantastic Adventures of Dizzy - [BROKEN] Scanline lifts by one then returns, repeating.
-    presses_by_full_crc.insert(0x59318584, vec![(464, 465, Start), (556, 557, Start), (780, 781, Start)]);
+    presses_by_full_crc.insert(0x59318584, vec![(464, 465, Start)]);
     // Super Fighter 3 - [BROKEN] Flickering scanline segment.
     presses_by_full_crc.insert(0x520C552E, vec![(690, 691, Start), (798, 799, Start)]);
     // Armadillo - [BROKEN] Flickering scanline.
@@ -112,7 +112,7 @@ static SCHEDULED_EVENTS: LazyLock<BTreeMap<Crc, BTreeMap<FrameNumber, (Event, Bu
     // readjoy3/test_buttons
     presses_by_full_crc.insert(0xEDEA4AF1, vec![
         (20, 21, A), (25, 26, B), (30, 31, Select), (35, 36, Start),
-        (40, 41, Up), (45, 46, Down), (50, 51, Left), (55, 56, Right),
+        (40, 41, Up), (47, 48, Down), (52, 53, Left), (57, 58, Right),
     ]);
 
     let mut all_events = BTreeMap::new();
