@@ -109,8 +109,8 @@ impl CycleParity {
 impl fmt::Display for CycleParity {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
-            CycleParity::Get => write!(f, "GET"),
-            CycleParity::Put => write!(f, "PUT"),
+            CycleParity::Get => write!(f, "get"),
+            CycleParity::Put => write!(f, "put"),
         }
     }
 }

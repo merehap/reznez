@@ -71,6 +71,14 @@ impl MasterClock {
         self.is_last_dot_of_frame
     }
 
+    pub fn pre_tick_cpu_offset(&self) -> u8 {
+        self.cpu_offset.checked_sub(1).unwrap_or(23)
+    }
+
+    pub fn pre_tick_ppu_offset(&self) -> u8 {
+        self.ppu_offset.checked_sub(1).unwrap_or(7)
+    }
+
     pub fn tick(&mut self, signals: &mut Signals) -> bool {
         self.m2_event = None;
         self.ppu_first_half = false;

@@ -247,6 +247,22 @@ impl Nes {
         let mut step = None;
         let end_reached = self.bus.master_clock.tick(&mut self.bus.signals);
 
+        if self.diff_logging_enabled && log::log_enabled!(target: "masterclock", log::Level::Info) {
+            let master_clock = self.bus.master_clock();
+            let cpu_master = master_clock.pre_tick_cpu_offset() / 2;
+            let cpu_half = 5 * (master_clock.pre_tick_cpu_offset() % 2);
+            let ppu_master = master_clock.pre_tick_ppu_offset() / 2;
+            let ppu_half = 5 * (master_clock.pre_tick_ppu_offset() % 2);
+            info!("CPU {cpu_master:02}.{cpu_half} {:08}  PPU {ppu_master:02}.{ppu_half} {:05},{:03},{:03}  APU {:05} {}",
+                master_clock.cpu_cycle(),
+                master_clock.ppu_clock().frame(),
+                master_clock.ppu_clock().scanline(),
+                master_clock.ppu_clock().cycle(),
+                master_clock.apu_clock.apu_cycle(),
+                master_clock.apu_clock.parity,
+            );
+        }
+
         match self.bus.master_clock.m2_event {
             Some(M2Event::Fall) => self.cpu_step_m2_falling(),
             Some(M2Event::ReadWriteSelect) => Cpu::step_read_write(&mut self.bus),
