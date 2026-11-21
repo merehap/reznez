@@ -62,6 +62,7 @@ pub const BANK_NUMBER_REGISTER_IDS: [RegId; 8] = [CHR(C), CHR(D), CHR(E), CHR(F)
 pub struct Mapper004Mmc3 {
     selected_register_id: RegId,
     irq_state: Mmc3IrqState,
+    pending_irq_trigger: bool,
 }
 
 impl Mapper for Mapper004Mmc3 {
@@ -105,7 +106,18 @@ impl Mapper for Mapper004Mmc3 {
     }
 
     fn on_ppu_address_change(&mut self, bus: &mut Bus, address: PpuAddress) {
-        self.irq_state.tick_counter(bus, address);
+        self.pending_irq_trigger |= self.irq_state.tick_counter(bus, address);
+    }
+
+    fn on_m2_rise(&mut self, bus: &mut Bus) {
+        // TODO: Determine if this is actually the correct delay.
+        // There's no documentation on this, but others have found a one CPU cycle delay to be necessary to pass mmc3_test
+        // on certain alignments. It's possible that the correct delay is wait for M2 fall THEN wait for M2 rise.
+        // FIXME: This delay might only exist for Sharp IRQs, but this applies it to all MMC3 IRQs.
+        if self.pending_irq_trigger {
+            CpuPinout::assert_mapper_irq(bus);
+            self.pending_irq_trigger = false;
+        }
     }
 
     fn irq_counter_info(&self) -> Option<IrqCounterInfo> {
@@ -122,6 +134,7 @@ impl Mapper004Mmc3 {
         Self {
             selected_register_id: CHR(C),
             irq_state,
+            pending_irq_trigger: false,
         }
     }
 

@@ -59,7 +59,11 @@ impl Mapper for Mapper048 {
     }
 
     fn on_ppu_address_change(&mut self, bus: &mut Bus, address: PpuAddress) {
-        self.irq_state.tick_counter(bus, address);
+        let triggered = self.irq_state.tick_counter(bus, address);
+        // TODO: Figure out if this should be delayed until next M2 like normal Sharp IRQs are.
+        if triggered {
+            CpuPinout::assert_mapper_irq(bus);
+        }
     }
 
     fn layout(&self) -> Layout {
@@ -69,6 +73,7 @@ impl Mapper for Mapper048 {
 
 impl Mapper048 {
     pub fn new() -> Self {
+        // TODO: Determine if Sharp IRQ behavior is actually correct for this mapper.
         Self { irq_state: Mmc3IrqState::SHARP_IRQ_STATE }
     }
 }

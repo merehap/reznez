@@ -79,7 +79,8 @@ impl Mmc3IrqState {
         target_pattern_table_side: PatternTableSide::Left,
     };
 
-    pub fn tick_counter(&mut self, bus: &mut Bus, address: PpuAddress) {
+    #[must_use]
+    pub fn tick_counter(&mut self, _bus: &mut Bus, address: PpuAddress) -> bool {
         let switched_to_target_side = self.transition_detector.detect(address) == Some(self.target_pattern_table_side);
         let should_tick_irq_counter = switched_to_target_side && !self.suppressor.suppressed();
 
@@ -89,9 +90,8 @@ impl Mmc3IrqState {
             self.suppressor.suppress();
         }
 
-        if should_tick_irq_counter && self.counter.tick().triggered {
-            CpuPinout::assert_mapper_irq(bus);
-        }
+        let triggered = should_tick_irq_counter && self.counter.tick().triggered;
+        triggered
     }
 
     pub fn decrement_suppression_cycle_count(&mut self) {

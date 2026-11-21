@@ -65,6 +65,9 @@ impl Mapper for Mapper118 {
 impl Mapper118 {
     pub fn new() -> Self {
         Self {
+            // TODO: Determine if this is the correct IRQ type.
+            // The holydiverbatman M118 test shows a (non-failure) one cycle IRQ offset with the current setup.
+            // This might mean that the delay until M2 rise for triggering doesn't apply for this mapper.
             mmc3: mmc3::Mapper004Mmc3::new(Mmc3IrqState::SHARP_IRQ_STATE),
         }
     }

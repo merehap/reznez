@@ -122,7 +122,11 @@ impl Mapper for Mapper004_1 {
     }
 
     fn on_ppu_address_change(&mut self, bus: &mut Bus, address: PpuAddress) {
-        self.irq_state.tick_counter(bus, address);
+        let triggered = self.irq_state.tick_counter(bus, address);
+        // TODO: Figure out if this should be delayed until next M2 like Sharp IRQs are.
+        if triggered {
+            CpuPinout::assert_mapper_irq(bus);
+        }
     }
 
     fn layout(&self) -> Layout {
