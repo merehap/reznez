@@ -1,3 +1,5 @@
+use std::fmt;
+
 use crate::apu::apu_clock::ApuClock;
 use crate::ppu::ppu_clock::PpuClock;
 use crate::signals::Signals;
@@ -5,6 +7,7 @@ use crate::signals::Signals;
 // Master half-cycles
 const PERIOD: u64 = 24;
 
+#[derive(Clone)]
 pub struct MasterClock {
     master_cycle: u64,
 
@@ -88,7 +91,7 @@ impl MasterClock {
             11 => Some(M2Event::ChipSelected),
             12 => Some(M2Event::Phi2Rise),
             14 => Some(M2Event::DataBusReady),
-            17 => Some(M2Event::MiddleOfHigh),
+            17 => Some(M2Event::Read),
             23 => Some(M2Event::EndOfHigh),
             0..=23 => None,
             24.. => unreachable!(),
@@ -124,6 +127,49 @@ impl MasterClock {
     }
 }
 
+impl fmt::Display for MasterClock {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let mut dummy = self.clone();
+        dummy.cpu_offset = 0;
+        dummy.ppu_offset = 0;
+
+        writeln!(f, "Alignment:")?;
+        writeln!(f, " 00.0 00.5 01.0 01.5 02.0 02.5 03.0 03.5 04.0 04.5 05.0 05.5 06.0 06.5 07.0 07.5 08.0 08.5 09.0 09.5 10.0 10.5 11.0 11.5")?;
+
+        let mut signals = Signals::new();
+        loop {
+            let end_reached = dummy.tick(&mut signals);
+
+            let cpu_stage = match dummy.m2_event {
+                None | Some(M2Event::EndOfLow) | Some(M2Event::EndOfHigh) => "",
+                Some(M2Event::Fall)            => "φ1",
+                Some(M2Event::ReadWriteSelect) => "RW",
+                Some(M2Event::Rise)            => "M2",
+                Some(M2Event::ChipSelected)    => "CS",
+                Some(M2Event::Phi2Rise)        => "φ2",
+                Some(M2Event::DataBusReady)    => "DB",
+                Some(M2Event::Read)            => "RD",
+            };
+
+            let ppu_stage = if dummy.ppu_first_half {
+                "p"
+            } else if dummy.ppu_second_half {
+                "P"
+            } else {
+                ""
+            };
+
+            write!(f, "|{cpu_stage:<2} {ppu_stage:<1}")?;
+
+            if end_reached {
+                break;
+            }
+        }
+
+        writeln!(f, "|")
+    }
+}
+
 #[derive(PartialEq, Eq, Clone, Copy)]
 pub enum M2Event {
     Fall,
@@ -133,6 +179,6 @@ pub enum M2Event {
     ChipSelected,
     Phi2Rise,
     DataBusReady,
-    MiddleOfHigh,
+    Read,
     EndOfHigh,
 }

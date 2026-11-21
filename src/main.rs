@@ -141,6 +141,7 @@ fn logger(opt: &Opt) -> Logger {
         log_mapper_irq_counter: opt.log_mapper_irq_counter,
         log_mapper_ram_writes: opt.log_mapper_ram_writes,
         log_timings: opt.log_timings,
+        log_master_clock: opt.log_master_clock,
 
         buffer: Arc::new(Mutex::new(String::new())),
     }

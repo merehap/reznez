@@ -1,5 +1,6 @@
 use std::fmt;
 
+#[derive(Clone)]
 pub struct ApuClock {
     total_cpu_cycles: u64,
     cpu_cycle: u16,

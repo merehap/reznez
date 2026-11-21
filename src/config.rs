@@ -178,6 +178,9 @@ pub struct Opt {
     #[structopt(name = "logtimings", long)]
     pub log_timings: bool,
 
+    #[structopt(name = "logmasterclock", long)]
+    pub log_master_clock: bool,
+
     #[structopt(name = "cpustepformatting", long, default_value = "data")]
     pub cpu_step_formatting: CpuStepFormatting,
 
@@ -225,6 +228,7 @@ impl Opt {
             log_mapper_irq_counter: false,
             log_mapper_ram_writes: false,
             log_timings: false,
+            log_master_clock: false,
             cpu_step_formatting: CpuStepFormatting::Data,
             frame_dump: false,
             prevent_saving: false,
@@ -263,6 +267,7 @@ impl Opt {
             log_mapper_irq_counter,
             log_mapper_ram_writes: _,
             log_timings,
+            log_master_clock,
             cpu_step_formatting: _,
             frame_dump: _,
             prevent_saving: _,
@@ -273,7 +278,7 @@ impl Opt {
 
         log_cpu_all | log_ppu_all | log_apu_all | log_cpu_instructions | log_cpu_flow_control
             | log_cpu_mode | log_detailed_cpu_mode | log_ppu_stages | log_ppu_flags
-            | log_mapper_updates | log_mapper_irq_counter | log_timings
+            | log_mapper_updates | log_mapper_irq_counter | log_timings | log_master_clock
     }
 }
 

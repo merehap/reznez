@@ -204,6 +204,8 @@ impl Nes {
         info!("ROM loaded (Full CRC: 0x{:X}  PRG CRC: 0x{:X})", metadata.full_hash, metadata.prg_rom_hash);
         info!("{metadata}");
 
+        log::info!(target: "logmasterclock", "{}", bus.master_clock);
+
         Ok((mapper, bus, metadata_resolver))
     }
 
@@ -256,7 +258,7 @@ impl Nes {
             }
             Some(M2Event::Phi2Rise) => Cpu::step_phi2_rise(&mut self.bus),
             Some(M2Event::DataBusReady) => Ppu::cpu_data_bus_ready(&mut self.bus),
-            Some(M2Event::MiddleOfHigh) => step = self.cpu_step_middle_of_m2_high(),
+            Some(M2Event::Read) => step = self.cpu_step_middle_of_m2_high(),
             Some(M2Event::EndOfHigh) => Cpu::step_end_of_m2_high(&mut self.bus),
             None => {}
         }

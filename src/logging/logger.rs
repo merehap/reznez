@@ -28,6 +28,7 @@ pub struct Logger {
     pub log_mapper_irq_counter: bool,
     pub log_mapper_ram_writes: bool,
     pub log_timings: bool,
+    pub log_master_clock: bool,
 
     pub buffer: Arc<Mutex<String>>,
 }
@@ -57,6 +58,7 @@ impl log::Log for Logger {
             "mapperirqcounter" => self.log_mapper_irq_counter,
             "mapperramwrites" => self.log_mapper_ram_writes,
             "timings" => self.log_timings,
+            "masterclock" => self.log_master_clock,
             target => {
                 let chunks: Vec<&str> = target.split("::").collect();
                 match chunks[..] {
