@@ -28,6 +28,7 @@ impl ApuClock {
 
     // Called every CPU cycle (not APU cycle)
     pub fn tick(&mut self) {
+        self.parity.toggle();
         self.total_cpu_cycles += 1;
         self.cpu_cycle += 1;
         if self.apu_cycle() == self.step_mode.frame_length() - 1 {
@@ -55,10 +56,6 @@ impl ApuClock {
 
     pub fn parity(&self) -> CycleParity {
         self.parity
-    }
-
-    pub fn toggle_parity(&mut self) {
-        self.parity.toggle();
     }
 
     pub fn cpu_cycle(&self) -> u16 {
