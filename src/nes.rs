@@ -11,7 +11,7 @@ use num_traits::FromPrimitive;
 
 use crate::apu::apu::Apu;
 use crate::apu::apu_clock::ApuClock;
-use crate::apu::apu_registers::{ApuRegisters, ClockResetStatus};
+use crate::apu::apu_registers::ApuRegisters;
 use crate::cartridge::cartridge::Cartridge;
 use crate::cartridge::cartridge_metadata::CartridgeMetadataBuilder;
 use crate::cartridge::header_db::HeaderDb;
@@ -345,7 +345,7 @@ impl Nes {
         }
 
         if self.diff_logging_enabled && log_enabled!(target: "timings", Info) {
-            if self.bus.apu_regs.clock_reset_status() != ClockResetStatus::IDLE {
+            if self.bus.master_clock.apu_clock.restart_pending() {
                 self.snapshots.start();
             }
 
@@ -887,7 +887,6 @@ impl Snapshots {
         let mut cycle_count = "Cycle Offset".to_string();
         let mut apu_parity  = "APU Parity  ".to_string();
         let mut instr       = "CPU         ".to_string();
-        let mut fcw_status  = "FRM Count   ".to_string();
         let mut nmi_status  = "NMI Status  ".to_string();
         let mut irq_status  = "IRQ Status  ".to_string();
         let mut frame_irq   = "FRM         ".to_string();
@@ -912,8 +911,6 @@ impl Snapshots {
             append(&mut ppu_hpos, &hpos, true, skip);
 
             append(&mut instr, &center(&snapshot.instruction.clone()), true, skip);
-            append(&mut fcw_status, &center(&format!("{:?}", snapshot.frame_counter_write_status)),
-                snapshot.frame_counter_write_status != ClockResetStatus::IDLE, skip);
             append(&mut nmi_status, &center(&format!("{:?}", snapshot.nmi_pending)), snapshot.nmi_pending.is_active(), skip);
             append(&mut irq_status, &center(&format!("{:?}", snapshot.irq_status)), snapshot.irq_status.is_active(), skip);
             append(&mut frame_irq, &center("Raise IRQ"), snapshot.frame_irq, skip);
@@ -968,7 +965,6 @@ struct Snapshot {
     apu_cycle: u16,
     apu_parity: String,
     instruction: String,
-    frame_counter_write_status: ClockResetStatus,
     frame_irq: bool,
     irq_status: ActiveLow,
     nmi_pending: ActiveLow,
@@ -981,7 +977,6 @@ struct SnapshotBuilder {
     apu_cycle: Option<u16>,
     apu_parity: Option<String>,
     instruction: String,
-    frame_counter_write_status: Option<ClockResetStatus>,
     frame_irq: Option<bool>,
     irq_status: Option<ActiveLow>,
     nmi_pending: Option<ActiveLow>,
@@ -997,10 +992,9 @@ impl SnapshotBuilder {
         self.cpu_cycle = Some(value);
     }
 
-    fn apu_regs(&mut self, clock: &ApuClock, regs: &ApuRegisters) {
+    fn apu_regs(&mut self, clock: &ApuClock, _regs: &ApuRegisters) {
         self.apu_cycle = Some(clock.cpu_cycle());
         self.apu_parity = Some(clock.parity().to_string());
-        self.frame_counter_write_status = Some(regs.clock_reset_status());
     }
 
     fn frame_irq(&mut self, bus: &Bus) {
@@ -1035,7 +1029,6 @@ impl SnapshotBuilder {
             apu_cycle: self.apu_cycle.unwrap(),
             apu_parity: self.apu_parity.unwrap(),
             instruction: self.instruction,
-            frame_counter_write_status: self.frame_counter_write_status.unwrap(),
             frame_irq: self.frame_irq.unwrap(),
             irq_status: self.irq_status.unwrap(),
             nmi_pending: self.nmi_pending.unwrap(),

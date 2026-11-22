@@ -7,6 +7,8 @@ pub struct ApuClock {
     parity: CycleParity,
     step_mode: StepMode,
     is_in_frame_irq_window: bool,
+
+    restart_status: ClockResetStatus,
 }
 
 impl ApuClock {
@@ -18,12 +20,28 @@ impl ApuClock {
             parity: CycleParity::Get,
             step_mode: StepMode::FourStep,
             is_in_frame_irq_window: false,
+
+            restart_status: ClockResetStatus::IDLE,
         }
     }
 
+    // APU receives the RESET signal.
     pub fn reset(&mut self) {
         self.cpu_cycle = 0;
         self.is_in_frame_irq_window = false;
+    }
+
+
+    pub fn restart_pending(&self) -> bool {
+        self.restart_status != ClockResetStatus::IDLE
+    }
+
+    pub fn ready_for_restart(&self) -> bool {
+        self.restart_status.ready
+    }
+
+    pub fn prepare_to_restart(&mut self) {
+        self.restart_status.initialize();
     }
 
     // Called every CPU cycle (not APU cycle)
@@ -40,6 +58,10 @@ impl ApuClock {
         }
 
         self.cpu_cycle %= 2 * self.step_mode.frame_length();
+
+        if self.parity == CycleParity::Get {
+            self.restart_status.tick();
+        }
     }
 
     pub fn frame_irq_allowed(&self) -> bool {
@@ -68,6 +90,25 @@ impl ApuClock {
 
     pub fn raw_apu_cycle(&self) -> u64 {
         self.total_cpu_cycles / 2
+    }
+}
+
+#[derive(PartialEq, Eq, Clone, Copy, Debug)]
+pub struct ClockResetStatus {
+    count: u8,
+    ready: bool,
+}
+
+impl ClockResetStatus {
+    pub const IDLE: Self = Self { count: 0, ready: false };
+
+    fn initialize(&mut self) {
+        self.count = 2;
+    }
+
+    fn tick(&mut self) {
+        self.ready = self.count == 1;
+        self.count = self.count.saturating_sub(1);
     }
 }
 

@@ -38,7 +38,6 @@ pub struct ApuRegisters {
     frame_irq_status: bool,
     suppress_frame_irq: bool,
     frame_irq_status_clear_pending: bool,
-    clock_reset_status: ClockResetStatus,
 
     // Whenever a quarter or half frame signal occurs, recurrence is suppressed for 2 cycles.
     // This is the basis of apu_test_2, motivation described here:
@@ -69,7 +68,6 @@ impl ApuRegisters {
             frame_irq_status: false,
             suppress_frame_irq: false,
             frame_irq_status_clear_pending: false,
-            clock_reset_status: ClockResetStatus::IDLE,
 
             counter_suppression_cycles: 0,
         }
@@ -84,10 +82,6 @@ impl ApuRegisters {
         info!(target: "apuevents", "Frame IRQ acknowledged by RESET. APU Cycle: {}", bus.apu_clock().cpu_cycle());
         CpuPinout::acknowledge_frame_irq(bus);
         bus.apu_regs.frame_irq_status = false;
-    }
-
-    pub fn clock_reset_status(&self) -> ClockResetStatus {
-        self.clock_reset_status
     }
 
     // Peek 0x4015
@@ -157,10 +151,10 @@ impl ApuRegisters {
             bus.apu_regs.frame_irq_status_clear_pending = true;
         }
 
-        bus.apu_regs.clock_reset_status.initialize();
+        bus.master_clock.apu_clock.prepare_to_restart();
 
-        info!(target: "apuevents", "Frame counter write: {:?}, Suppress IRQ: {}, Status: {:?}, APU Cycle: {}",
-            bus.apu_regs.pending_step_mode, bus.apu_regs.suppress_frame_irq, bus.apu_regs.clock_reset_status, bus.apu_clock().cpu_cycle());
+        info!(target: "apuevents", "Frame counter write: {:?}, Suppress IRQ: {}, APU Cycle: {}",
+            bus.apu_regs.pending_step_mode, bus.apu_regs.suppress_frame_irq, bus.apu_clock().cpu_cycle());
     }
 
     pub fn tick(bus: &mut Bus) {
@@ -174,8 +168,7 @@ impl ApuRegisters {
                 let clock = &mut bus.master_clock.apu_clock;
                 let apu_regs = &mut bus.apu_regs;
                 let apu_cycle = clock.cpu_cycle();
-                let is_ready = apu_regs.clock_reset_status.tick();
-                if is_ready {
+                if clock.ready_for_restart() {
                     info!(
                         target: "apuevents",
                         "APU frame counter: Resetting APU cycle and setting step mode: {:?}. Skipped APU Cycle: {apu_cycle}",
@@ -257,24 +250,5 @@ impl ApuRegisters {
             self.pulse_1.length_counter, self.pulse_2.length_counter, self.triangle.length_counter,
             self.noise.length_counter, clock.cpu_cycle(),
         );
-    }
-}
-
-#[derive(PartialEq, Eq, Clone, Copy, Debug)]
-pub struct ClockResetStatus {
-    count: u8,
-}
-
-impl ClockResetStatus {
-    pub const IDLE: Self = Self { count: 0 };
-
-    fn initialize(&mut self) {
-        self.count = 2;
-    }
-
-    fn tick(&mut self) -> bool {
-        let is_ready = self.count == 1;
-        self.count = self.count.saturating_sub(1);
-        is_ready
     }
 }
