@@ -153,7 +153,8 @@ impl ApuRegisters {
         if bus.apu_regs.suppress_frame_irq {
             info!(target: "apuevents", "Frame IRQ acknowledged by Frame Counter write. APU Cycle: {}", bus.apu_clock().cpu_cycle());
             CpuPinout::acknowledge_frame_irq(bus);
-            bus.apu_regs.frame_irq_status = false;
+            // Clearing the Frame IRQ status flag must be delayed until the next GET cycle.
+            bus.apu_regs.frame_irq_status_clear_pending = true;
         }
 
         bus.apu_regs.clock_reset_status.initialize();
