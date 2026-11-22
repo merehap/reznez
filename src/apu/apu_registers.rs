@@ -37,7 +37,7 @@ pub struct ApuRegisters {
     dmc_enabled: bool,
     frame_irq_status: bool,
     suppress_frame_irq: bool,
-    should_acknowledge_frame_irq: bool,
+    frame_irq_status_clear_pending: bool,
     clock_reset_status: ClockResetStatus,
 
     // Whenever a quarter or half frame signal occurs, recurrence is suppressed for 2 cycles.
@@ -68,7 +68,7 @@ impl ApuRegisters {
             dmc_enabled: false,
             frame_irq_status: false,
             suppress_frame_irq: false,
-            should_acknowledge_frame_irq: false,
+            frame_irq_status_clear_pending: false,
             clock_reset_status: ClockResetStatus::Inactive,
 
             counter_suppression_cycles: 0,
@@ -103,14 +103,18 @@ impl ApuRegisters {
     }
 
     // Read 0x4015
-    pub fn read_status(&mut self, clock: &ApuClock, cpu_pinout: &CpuPinout, dma: &DmcDma) -> ReadResult {
-        if cpu_pinout.frame_irq_asserted() {
-            info!(target: "apuevents", "Frame IRQ flag will be cleared during the next GET cycle due to APUStatus read. APU Cycle: {}", clock.cpu_cycle());
+    pub fn read_status(bus: &mut Bus) -> ReadResult {
+        if bus.cpu_pinout.frame_irq_asserted() {
+            CpuPinout::acknowledge_frame_irq(bus);
+            info!(target: "apuevents", "Frame IRQ acknowledged by APUSTATUS read. Flag will be cleared on the next GET cycle. APU Cycle: {}",
+                bus.master_clock.apu_clock.cpu_cycle());
         }
 
-        let status = self.peek_status(cpu_pinout, dma);
-        // Clearing Frame IRQ pending must be delayed until the next GET cycle.
-        self.should_acknowledge_frame_irq = true;
+        let Bus { apu_regs, cpu_pinout, dmc_dma, ..} = bus;
+
+        let status = apu_regs.peek_status(cpu_pinout, dmc_dma);
+        // Clearing the Frame IRQ status flag must be delayed until the next GET cycle.
+        apu_regs.frame_irq_status_clear_pending = true;
         status
     }
 
@@ -183,11 +187,9 @@ impl ApuRegisters {
                     }
                 }
 
-                if apu_regs.should_acknowledge_frame_irq {
+                if apu_regs.frame_irq_status_clear_pending {
                     apu_regs.frame_irq_status = false;
-                    apu_regs.should_acknowledge_frame_irq = false;
-                    info!(target: "apuevents", "Frame IRQ acknowledged by APUSTATUS read. APU Cycle: {}", bus.apu_clock().cpu_cycle());
-                    CpuPinout::acknowledge_frame_irq(bus);
+                    apu_regs.frame_irq_status_clear_pending = false;
                 }
             }
             CycleParity::Put => {

@@ -57,6 +57,7 @@ Can anything interfere with the early, post-opcode-fetch cycles of an instructio
 IRQ behavior for the vast majority of IRQ mappers
 Race conditions between is_in_frame_irq_window and $4017 writes
 PPUMask emphasis (Visual-only test: needs to be very creative since no register reads back emphasis)
+4015 IRQ acknowledge timing. ACK happens immediately, but TriCNES delays it until the next PUT. Find a way to StartNextInstruction before the next PUT arrives so that emulators with delays will fail to immediately start an interrupt.
 
 FAILING TESTS
 dmc_dma_during_read4

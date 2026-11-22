@@ -403,7 +403,7 @@ impl Bus {
         let apu_read_value = if self.apu_registers_active() {
             use FriendlyCpuAddress as Addr;
             match apu_addr.to_friendly() {
-                Addr::ApuStatus => self.apu_regs.read_status(self.master_clock.apu_clock(), &self.cpu_pinout, &self.dmc_dma),
+                Addr::ApuStatus => ApuRegisters::read_status(self),
                 Addr::Controller1AndStrobe       => self.joypad1.read_status(),
                 Addr::Controller2AndFrameCounter => self.joypad2.read_status(),
                 // Most APU registers and OAM DMA are write-only. CPU Test Mode is not yet supported.
