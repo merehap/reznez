@@ -345,7 +345,7 @@ impl Nes {
         }
 
         if self.diff_logging_enabled && log_enabled!(target: "timings", Info) {
-            if self.bus.apu_regs.clock_reset_status() == ClockResetStatus::Pending {
+            if self.bus.apu_regs.clock_reset_status() != ClockResetStatus::IDLE {
                 self.snapshots.start();
             }
 
@@ -846,8 +846,10 @@ impl Snapshots {
     }
 
     fn start(&mut self) {
-        self.snapshots = Vec::new();
-        self.active = true;
+        if !self.active {
+            self.snapshots = Vec::new();
+            self.active = true;
+        }
     }
 
     fn clear(&mut self) {
@@ -911,7 +913,7 @@ impl Snapshots {
 
             append(&mut instr, &center(&snapshot.instruction.clone()), true, skip);
             append(&mut fcw_status, &center(&format!("{:?}", snapshot.frame_counter_write_status)),
-                snapshot.frame_counter_write_status != ClockResetStatus::Inactive, skip);
+                snapshot.frame_counter_write_status != ClockResetStatus::IDLE, skip);
             append(&mut nmi_status, &center(&format!("{:?}", snapshot.nmi_pending)), snapshot.nmi_pending.is_active(), skip);
             append(&mut irq_status, &center(&format!("{:?}", snapshot.irq_status)), snapshot.irq_status.is_active(), skip);
             append(&mut frame_irq, &center("Raise IRQ"), snapshot.frame_irq, skip);

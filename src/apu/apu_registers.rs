@@ -69,7 +69,7 @@ impl ApuRegisters {
             frame_irq_status: false,
             suppress_frame_irq: false,
             frame_irq_status_clear_pending: false,
-            clock_reset_status: ClockResetStatus::Inactive,
+            clock_reset_status: ClockResetStatus::IDLE,
 
             counter_suppression_cycles: 0,
         }
@@ -261,25 +261,20 @@ impl ApuRegisters {
 }
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug)]
-pub enum ClockResetStatus {
-    Inactive,
-    Pending,
-    Ready,
+pub struct ClockResetStatus {
+    count: u8,
 }
 
 impl ClockResetStatus {
+    pub const IDLE: Self = Self { count: 0 };
+
     fn initialize(&mut self) {
-        *self = Self::Pending;
+        self.count = 2;
     }
 
     fn tick(&mut self) -> bool {
-        let is_ready = *self == Self::Ready;
-        match self {
-            Self::Inactive => { /* Stay inactive. */ }
-            Self::Pending => *self = Self::Ready,
-            Self::Ready => *self = Self::Inactive,
-        }
-
+        let is_ready = self.count == 1;
+        self.count = self.count.saturating_sub(1);
         is_ready
     }
 }
