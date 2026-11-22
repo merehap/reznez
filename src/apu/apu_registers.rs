@@ -33,7 +33,6 @@ pub struct ApuRegisters {
     pub dmc_volumes: CircularBuffer<f64>,
     pub mixed_values: CircularBuffer<f64>,
 
-    pending_step_mode: StepMode,
     dmc_enabled: bool,
     frame_irq_status: bool,
     suppress_frame_irq: bool,
@@ -63,7 +62,6 @@ impl ApuRegisters {
             dmc_volumes: CircularBuffer::default_filled(STORED_SAMPLE_COUNT),
             mixed_values: CircularBuffer::default_filled(STORED_SAMPLE_COUNT),
 
-            pending_step_mode: StepMode::FourStep,
             dmc_enabled: false,
             frame_irq_status: false,
             suppress_frame_irq: false,
@@ -142,7 +140,7 @@ impl ApuRegisters {
     pub fn write_frame_counter(bus: &mut Bus) {
         let value = bus.cpu_pinout.data_bus;
         use StepMode::*;
-        bus.apu_regs.pending_step_mode = if value & 0b1000_0000 == 0 { FourStep } else { FiveStep };
+        bus.master_clock.apu_clock.pending_step_mode = if value & 0b1000_0000 == 0 { FourStep } else { FiveStep };
         bus.apu_regs.suppress_frame_irq = value & 0b0100_0000 != 0;
         if bus.apu_regs.suppress_frame_irq {
             info!(target: "apuevents", "Frame IRQ acknowledged by Frame Counter write. APU Cycle: {}", bus.apu_clock().cpu_cycle());
@@ -154,7 +152,7 @@ impl ApuRegisters {
         bus.master_clock.apu_clock.prepare_to_restart();
 
         info!(target: "apuevents", "Frame counter write: {:?}, Suppress IRQ: {}, APU Cycle: {}",
-            bus.apu_regs.pending_step_mode, bus.apu_regs.suppress_frame_irq, bus.apu_clock().cpu_cycle());
+            bus.apu_clock().pending_step_mode, bus.apu_regs.suppress_frame_irq, bus.apu_clock().cpu_cycle());
     }
 
     pub fn tick(bus: &mut Bus) {
@@ -172,10 +170,10 @@ impl ApuRegisters {
                     info!(
                         target: "apuevents",
                         "APU frame counter: Resetting APU cycle and setting step mode: {:?}. Skipped APU Cycle: {apu_cycle}",
-                        apu_regs.pending_step_mode,
+                        clock.pending_step_mode,
                     );
                     clock.reset();
-                    clock.set_step_mode(apu_regs.pending_step_mode);
+                    clock.set_step_mode(clock.pending_step_mode);
                     if clock.step_mode() == StepMode::FiveStep && apu_regs.counter_suppression_cycles == 0 {
                         force_half_frame = true;
                     }

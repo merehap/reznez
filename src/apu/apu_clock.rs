@@ -5,6 +5,7 @@ pub struct ApuClock {
     total_cpu_cycles: u64,
     cpu_cycle: u16,
     parity: CycleParity,
+    pub pending_step_mode: StepMode,
     step_mode: StepMode,
     is_in_frame_irq_window: bool,
 
@@ -18,6 +19,7 @@ impl ApuClock {
             // Will wrap to 0 on the first tick.
             cpu_cycle: 2 * StepMode::FOUR_STEP_FRAME_LENGTH - 1,
             parity: CycleParity::Get,
+            pending_step_mode: StepMode::FourStep,
             step_mode: StepMode::FourStep,
             is_in_frame_irq_window: false,
 
