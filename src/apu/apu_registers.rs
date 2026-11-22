@@ -234,7 +234,7 @@ impl ApuRegisters {
         apu_regs.triangle.tick();
         apu_regs.dmc.tick(&mut bus.dmc_dma);
 
-        if clock.is_in_frame_irq_window() {
+        if clock.frame_irq_allowed() {
             apu_regs.frame_irq_status = if clock.cpu_cycle() == 0 {
                 !apu_regs.suppress_frame_irq
             } else {

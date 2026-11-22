@@ -17,7 +17,7 @@ impl ApuClock {
             cpu_cycle: 2 * StepMode::FOUR_STEP_FRAME_LENGTH - 1,
             parity: CycleParity::Get,
             step_mode: StepMode::FourStep,
-            is_in_frame_irq_window: true,
+            is_in_frame_irq_window: false,
         }
     }
 
@@ -30,7 +30,7 @@ impl ApuClock {
     pub fn tick(&mut self) {
         self.total_cpu_cycles += 1;
         self.cpu_cycle += 1;
-        if self.step_mode == StepMode::FourStep && self.apu_cycle() == self.step_mode.frame_length() - 1 {
+        if self.apu_cycle() == self.step_mode.frame_length() - 1 {
             self.is_in_frame_irq_window = true;
         }
 
@@ -41,15 +41,16 @@ impl ApuClock {
         self.cpu_cycle %= 2 * self.step_mode.frame_length();
     }
 
+    pub fn frame_irq_allowed(&self) -> bool {
+        self.is_in_frame_irq_window && self.step_mode == StepMode::FourStep
+    }
+
     pub fn step_mode(&self) -> StepMode {
         self.step_mode
     }
 
     pub fn set_step_mode(&mut self, step_mode: StepMode) {
         self.step_mode = step_mode;
-        if self.step_mode == StepMode::FiveStep {
-            self.is_in_frame_irq_window = false;
-        }
     }
 
     pub fn parity(&self) -> CycleParity {
@@ -70,10 +71,6 @@ impl ApuClock {
 
     pub fn raw_apu_cycle(&self) -> u64 {
         self.total_cpu_cycles / 2
-    }
-
-    pub fn is_in_frame_irq_window(&self) -> bool {
-        self.is_in_frame_irq_window
     }
 }
 
