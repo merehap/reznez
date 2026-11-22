@@ -4,7 +4,7 @@ use std::fmt;
 pub struct ApuClock {
     total_cpu_cycles: u64,
     cpu_cycle: u16,
-    pub parity: CycleParity,
+    parity: CycleParity,
     step_mode: StepMode,
     is_in_frame_irq_window: bool,
 }
@@ -13,10 +13,11 @@ impl ApuClock {
     pub fn new() -> Self {
         Self {
             total_cpu_cycles: 0,
-            cpu_cycle: 0,
-            parity: CycleParity::Put,
+            // Will wrap to 0 on the first tick.
+            cpu_cycle: 2 * StepMode::FOUR_STEP_FRAME_LENGTH - 1,
+            parity: CycleParity::Get,
             step_mode: StepMode::FourStep,
-            is_in_frame_irq_window: false,
+            is_in_frame_irq_window: true,
         }
     }
 
@@ -51,8 +52,12 @@ impl ApuClock {
         }
     }
 
-    pub fn cycle_parity(&self) -> CycleParity {
+    pub fn parity(&self) -> CycleParity {
         self.parity
+    }
+
+    pub fn toggle_parity(&mut self) {
+        self.parity.toggle();
     }
 
     pub fn cpu_cycle(&self) -> u16 {

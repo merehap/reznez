@@ -208,7 +208,7 @@ impl Cpu {
 
         bus.cpu.step = bus.cpu.mode_state.current_step();
 
-        let cycle_parity = bus.apu_clock().cycle_parity();
+        let cycle_parity = bus.apu_clock().parity();
         bus.dmc_dma.step(bus.cpu.step.read_write(), cycle_parity);
         bus.cpu.step = match bus.dmc_dma.latest_action() {
             DmcDmaAction::DoNothing => bus.cpu.step,

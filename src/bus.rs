@@ -152,7 +152,6 @@ impl Bus {
 
     pub fn ciram(&self) -> &Ciram { &self.ciram }
     pub fn master_clock(&self) -> &MasterClock { &self.master_clock }
-    pub(in crate) fn master_clock_mut(&mut self) -> &mut MasterClock { &mut self.master_clock }
     pub fn cpu_internal_ram(&self) -> &CpuInternalRam { &self.cpu_internal_ram }
     pub fn prg_memory(&self) -> &PrgMemory { &self.prg_memory }
     pub fn chr_memory(&self) -> &ChrMemory { &self.chr_memory }

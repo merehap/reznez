@@ -164,7 +164,7 @@ impl ApuRegisters {
         }
 
         let mut force_half_frame = false;
-        match bus.master_clock.apu_clock.parity {
+        match bus.master_clock.apu_clock.parity() {
             CycleParity::Get => {
                 let clock = &mut bus.master_clock.apu_clock;
                 let apu_regs = &mut bus.apu_regs;

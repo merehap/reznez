@@ -86,7 +86,7 @@ impl Apu {
 
     pub fn step(bus: &mut Bus) {
         let cycle = bus.master_clock.apu_clock.cpu_cycle();
-        let parity = bus.master_clock.apu_clock.cycle_parity();
+        let parity = bus.master_clock.apu_clock.parity();
         let sample_index = bus.master_clock.cpu_cycle() as usize % bus.apu_regs.mixed_samples.len();
         info!(target: "apucycles", "APU cycle: {cycle} ({parity})");
 

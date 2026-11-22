@@ -259,7 +259,7 @@ impl Nes {
                 master_clock.ppu_clock().scanline(),
                 master_clock.ppu_clock().cycle(),
                 master_clock.apu_clock.apu_cycle(),
-                master_clock.apu_clock.parity,
+                master_clock.apu_clock.parity(),
             );
         }
 
@@ -289,7 +289,6 @@ impl Nes {
 
         if self.bus.master_clock.apu {
             self.apu_step();
-            self.bus.master_clock.apu_clock.parity.toggle();
         }
 
         if end_reached {
@@ -314,8 +313,6 @@ impl Nes {
         }
 
         self.detect_changes();
-
-        self.bus.master_clock_mut().apu_clock_mut().tick();
     }
 
     fn cpu_step_m2_rising(&mut self) {
@@ -1000,7 +997,7 @@ impl SnapshotBuilder {
 
     fn apu_regs(&mut self, clock: &ApuClock, regs: &ApuRegisters) {
         self.apu_cycle = Some(clock.cpu_cycle());
-        self.apu_parity = Some(clock.cycle_parity().to_string());
+        self.apu_parity = Some(clock.parity().to_string());
         self.frame_counter_write_status = Some(regs.clock_reset_status());
     }
 

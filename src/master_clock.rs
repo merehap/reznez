@@ -124,6 +124,8 @@ impl MasterClock {
 
         if self.cpu_offset == 0 {
             self.apu = true;
+            self.apu_clock.toggle_parity();
+            self.apu_clock.tick();
         }
 
         self.master_cycle += 1;
