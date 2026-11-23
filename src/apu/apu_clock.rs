@@ -1,12 +1,14 @@
 use std::fmt;
 
+use crate::apu::soft_clk_control::SoftClkControl;
+use crate::memory::signal_level::ActiveHigh;
+use crate::memory::signal_level::ActiveLow;
+
 #[derive(Clone)]
 pub struct ApuClock {
     total_cpu_cycles: u64,
     cpu_cycle: u16,
     parity: CycleParity,
-    pub pending_step_mode: StepMode,
-    step_mode: StepMode,
     is_in_frame_irq_window: bool,
 
     restart_status: ClockResetStatus,
@@ -27,8 +29,6 @@ impl ApuClock {
             // Will wrap to 0 on the first tick.
             cpu_cycle: 2 * StepMode::FOUR_STEP_FRAME_LENGTH - 1,
             parity: CycleParity::Get,
-            pending_step_mode: StepMode::FourStep,
-            step_mode: StepMode::FourStep,
             is_in_frame_irq_window: false,
 
             restart_status: ClockResetStatus::IDLE,
@@ -68,11 +68,11 @@ impl ApuClock {
     }
 
     // Called every CPU cycle (not APU cycle)
-    pub fn tick(&mut self) {
+    pub fn tick(&mut self, soft_clk_control: &SoftClkControl) {
         self.parity.toggle();
         self.total_cpu_cycles += 1;
         self.cpu_cycle += 1;
-        if self.apu_cycle() == self.step_mode.frame_length() - 1 {
+        if self.apu_cycle() == soft_clk_control.mode().frame_length() - 1 {
             self.is_in_frame_irq_window = true;
         }
 
@@ -80,7 +80,7 @@ impl ApuClock {
             self.is_in_frame_irq_window = false;
         }
 
-        self.cpu_cycle %= 2 * self.step_mode.frame_length();
+        self.cpu_cycle %= 2 * soft_clk_control.mode().frame_length();
 
         if self.counter_suppression_cycles > 0 {
             self.counter_suppression_cycles -= 1;
@@ -90,20 +90,15 @@ impl ApuClock {
         if self.parity == CycleParity::Get {
             self.restart_status.tick();
             if self.restart_status.ready {
-                log::info!(
-                    target: "apuevents",
-                    "APU frame counter: Resetting APU cycle and setting step mode: {:?}. Skipped APU Cycle: {}",
-                    self.pending_step_mode, self.cpu_cycle,
-                );
+                log::info!(target: "apuevents", "APU frame counter: Resetting APU cycle. Skipped APU Cycle: {}", self.cpu_cycle);
                 self.reset();
-                self.step_mode = self.pending_step_mode;
-                if self.step_mode == StepMode::FiveStep && self.counter_suppression_cycles == 0 {
+                if soft_clk_control.mode() == StepMode::FiveStep && self.counter_suppression_cycles == 0 {
                     force_half_frame = true;
                 }
             }
         }
 
-        (self.quarter_frame, self.half_frame) = match (self.cpu_cycle(), self.step_mode()) {
+        (self.quarter_frame, self.half_frame) = match (self.cpu_cycle(), soft_clk_control.mode()) {
             _ if force_half_frame       => (true, true),
             (7457 , _                 ) => (true, false), // First quarter
             (14913, _                 ) => (true, true),  // Second quarter (first half)
@@ -118,16 +113,12 @@ impl ApuClock {
         }
     }
 
-    pub fn frame_irq_allowed(&self) -> bool {
-        self.is_in_frame_irq_window && self.step_mode == StepMode::FourStep
+    pub fn is_in_frame_irq_window(&self) -> bool {
+        self.is_in_frame_irq_window
     }
 
-    pub fn step_mode(&self) -> StepMode {
-        self.step_mode
-    }
-
-    pub fn set_step_mode(&mut self, step_mode: StepMode) {
-        self.step_mode = step_mode;
+    pub fn frame_irq_window(&self) -> ActiveHigh {
+        if self.is_in_frame_irq_window { ActiveHigh::Active } else { ActiveHigh::Inactive }
     }
 
     pub fn parity(&self) -> CycleParity {
@@ -183,6 +174,13 @@ impl StepMode {
             StepMode::FiveStep => StepMode::FIVE_STEP_FRAME_LENGTH,
         }
     }
+
+    pub fn to_signal_level(self) -> ActiveHigh {
+        match self {
+            Self::FourStep => ActiveHigh::Inactive,
+            Self::FiveStep => ActiveHigh::Active,
+        }
+    }
 }
 
 #[derive(PartialEq, Eq, Clone, Copy, Debug)]
@@ -192,6 +190,24 @@ pub enum CycleParity {
 }
 
 impl CycleParity {
+    // The actual Get signal. This should probably replace all existing uses of Get.
+    pub fn ackl1(self, phi2: ActiveHigh) -> ActiveHigh {
+        if self == CycleParity::Get && phi2.is_inactive() {
+            ActiveHigh::Active
+        } else {
+            ActiveHigh::Inactive
+        }
+    }
+
+    // The actual Put signal. This should probably replace all existing uses of Put.
+    pub fn ackl2(self, phi2: ActiveHigh) -> ActiveLow {
+        if self == CycleParity::Put && phi2.is_inactive() {
+            ActiveLow::Active
+        } else {
+            ActiveLow::Inactive
+        }
+    }
+
     pub fn toggle(&mut self) {
         match *self {
             Self::Get => *self = Self::Put,

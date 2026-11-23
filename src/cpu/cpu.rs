@@ -2,6 +2,7 @@ use log::{info, log_enabled};
 use log::Level::Info;
 
 use crate::apu::dmc::Dmc;
+use crate::apu::soft_clk_control::SoftClkControl;
 use crate::config::CpuStepFormatting;
 use crate::cpu::b_flag::BFlag;
 use crate::cpu::cpu_mode::{CpuModeState, InterruptType};
@@ -19,11 +20,12 @@ use crate::cpu::status;
 use crate::cpu::status::Status;
 use crate::cpu::step::*;
 use crate::mapper::mapper::Mapper;
-use crate::memory::cpu::cpu_address::CpuAddress;
+use crate::memory::cpu::cpu_address::{CpuAddress, FriendlyCpuAddress};
 use crate::bus::{AddressBusType, Bus, IRQ_VECTOR_HIGH, IRQ_VECTOR_LOW, NMI_VECTOR_HIGH, NMI_VECTOR_LOW, RESET_VECTOR_HIGH, RESET_VECTOR_LOW};
 use crate::memory::cpu::cpu_pinout::CpuPinout;
 use crate::memory::ppu::ppu_pinout::PpuPinout;
 use crate::memory::signal_level::{ActiveHigh, ActiveLow};
+use crate::signals::Signals;
 
 pub struct Cpu {
     // Accumulator
@@ -324,11 +326,16 @@ impl Cpu {
         Some(bus.cpu.step)
     }
 
-    pub fn step_end_of_m2_high(Bus { ppu_regs, signals, ..}: &mut Bus) {
+    pub fn step_end_of_m2_high(bus: &mut Bus) {
+        let Bus { ppu_regs, signals, ..} = bus;
+
         if signals.write_2001 {
             signals.write_2001 = false;
             signals.ppu_dot_skip_enabled = ppu_regs.background_enabled() || ppu_regs.sprites_enabled();
         }
+
+        Signals::set_read_4015(bus, ActiveLow::Inactive);
+        Signals::set_write_4017(bus, ActiveHigh::Inactive);
     }
 
     fn execute_step_action(bus: &mut Bus, action: StepAction, value: u8) {
@@ -787,7 +794,13 @@ impl Cpu {
 
     fn set_phi2(bus: &mut Bus, value: ActiveHigh) {
         bus.cpu.phi2 = value;
-        if bus.cpu.phi2.is_inactive() {
+        if bus.cpu.phi2.is_active() {
+            // TODO: All write_XXXX signals should be activated here.
+            match bus.cpu_pinout.address_bus.to_friendly() {
+                FriendlyCpuAddress::Controller2AndFrameCounter => Signals::set_write_4017(bus, ActiveHigh::Active),
+                _ => {}
+            }
+        } else {
             if bus.cpu.clear_power_on_rst {
                 bus.cpu.clear_power_on_rst = false;
                 CpuPinout::set_reset(bus, ActiveLow::Inactive);
@@ -800,6 +813,8 @@ impl Cpu {
 
             PpuPinout::set_data_bus_enabled(bus, ActiveLow::Inactive);
         }
+
+        SoftClkControl::update(bus);
 
         RstLatch::update(bus);
         IrqLatch::update(bus);

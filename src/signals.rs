@@ -1,7 +1,10 @@
+use crate::apu::soft_clk_control::SoftClkControl;
+use crate::bus::Bus;
 use crate::circuit::circuit_board::{CircuitBoard, READ_2007_COMPONENTS, Read2007ComponentName, WRITE_2007_COMPONENTS, Write2007ComponentName};
 use crate::circuit::node::NodeGraph;
 use crate::circuit::source::PrimarySource;
 use crate::memory::ppu::ppu_pinout::PpuPinout;
+use crate::memory::signal_level::{ActiveHigh, ActiveLow};
 
 pub struct Signals {
     pub rendering_enabled: bool,
@@ -22,6 +25,9 @@ pub struct Signals {
     pub write_2001: bool,
     // FIXME: Hack
     pub ppu_dot_skip_enabled: bool,
+
+    read_4015: ActiveLow,
+    write_4017: ActiveHigh,
 }
 
 impl Signals {
@@ -45,6 +51,9 @@ impl Signals {
 
             write_2001: false,
             ppu_dot_skip_enabled: false,
+
+            read_4015: ActiveLow::Inactive,
+            write_4017: ActiveHigh::Inactive,
         }
     }
 
@@ -132,6 +141,24 @@ impl Signals {
     pub fn stop_write_2007(&mut self) {
         self.circuit_board.set_source(PrimarySource::Write2007, false);
         self.write_2007 = false;
+    }
+
+    pub fn read_4015(&self) -> ActiveLow {
+        self.read_4015
+    }
+
+    pub fn set_read_4015(bus: &mut Bus, read4015: ActiveLow) {
+        bus.signals.read_4015 = read4015;
+        SoftClkControl::update(bus);
+    }
+
+    pub fn write_4017(&self) -> ActiveHigh {
+        self.write_4017
+    }
+
+    pub fn set_write_4017(bus: &mut Bus, write4017: ActiveHigh) {
+        bus.signals.write_4017 = write4017;
+        SoftClkControl::update(bus);
     }
 
     pub fn scanline_type(&self) -> ScanlineType {

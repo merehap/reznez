@@ -6,6 +6,7 @@ pub mod sweep;
 pub mod length_counter;
 pub mod mixer;
 pub mod frequency_timer;
+pub mod soft_clk_control;
 
 // Write-only registers.
 pub mod pulse_channel;

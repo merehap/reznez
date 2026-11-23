@@ -4,6 +4,7 @@ use log::info;
 use splitbits::{combinebits, splitbits};
 
 use crate::apu::apu_clock::{ApuClock, CycleParity, StepMode};
+use crate::apu::soft_clk_control::SoftClkControl;
 use crate::apu::sweep::NegateBehavior;
 use crate::apu::pulse_channel::PulseChannel;
 use crate::apu::triangle_channel::TriangleChannel;
@@ -11,8 +12,11 @@ use crate::apu::noise_channel::NoiseChannel;
 use crate::apu::dmc::Dmc;
 use crate::bus::Bus;
 use crate::cpu::dmc_dma::DmcDma;
+use crate::master_clock::MasterClock;
 use crate::memory::read_result::ReadResult;
 use crate::memory::cpu::cpu_pinout::CpuPinout;
+use crate::memory::signal_level::ActiveLow;
+use crate::signals::Signals;
 use crate::util::circular_buffer::CircularBuffer;
 
 const STORED_SAMPLE_COUNT: u32 = 5 * 1000;
@@ -32,6 +36,8 @@ pub struct ApuRegisters {
     pub noise_volumes: CircularBuffer<f64>,
     pub dmc_volumes: CircularBuffer<f64>,
     pub mixed_values: CircularBuffer<f64>,
+
+    pub soft_clk_control: SoftClkControl,
 
     dmc_enabled: bool,
     frame_irq_status: bool,
@@ -56,6 +62,8 @@ impl ApuRegisters {
             noise_volumes: CircularBuffer::default_filled(STORED_SAMPLE_COUNT),
             dmc_volumes: CircularBuffer::default_filled(STORED_SAMPLE_COUNT),
             mixed_values: CircularBuffer::default_filled(STORED_SAMPLE_COUNT),
+
+            soft_clk_control: SoftClkControl::new(),
 
             dmc_enabled: false,
             frame_irq_status: false,
@@ -89,6 +97,8 @@ impl ApuRegisters {
 
     // Read 0x4015
     pub fn read_status(bus: &mut Bus) -> ReadResult {
+        Signals::set_read_4015(bus, ActiveLow::Active);
+
         if bus.cpu_pinout.frame_irq_asserted() {
             CpuPinout::acknowledge_frame_irq(bus);
             info!(target: "apuevents", "Frame IRQ acknowledged by APUSTATUS read. Flag will be cleared on the next GET cycle. APU Cycle: {}",
@@ -133,7 +143,7 @@ impl ApuRegisters {
     pub fn write_frame_counter(bus: &mut Bus) {
         let value = bus.cpu_pinout.data_bus;
         use StepMode::*;
-        bus.master_clock.apu_clock.pending_step_mode = if value & 0b1000_0000 == 0 { FourStep } else { FiveStep };
+        let pending_step_mode = if value & 0b1000_0000 == 0 { FourStep } else { FiveStep };
         bus.apu_regs.suppress_frame_irq = value & 0b0100_0000 != 0;
         if bus.apu_regs.suppress_frame_irq {
             info!(target: "apuevents", "Frame IRQ acknowledged by Frame Counter write. APU Cycle: {}", bus.apu_clock().cpu_cycle());
@@ -144,13 +154,16 @@ impl ApuRegisters {
 
         bus.master_clock.apu_clock.prepare_to_restart();
 
-        info!(target: "apuevents", "Frame counter write: {:?}, Suppress IRQ: {}, APU Cycle: {}",
-            bus.apu_clock().pending_step_mode, bus.apu_regs.suppress_frame_irq, bus.apu_clock().cpu_cycle());
+        info!(target: "apuevents", "Frame counter write: {pending_step_mode:?}, Suppress IRQ: {}, APU Cycle: {}",
+            bus.apu_regs.suppress_frame_irq, bus.apu_clock().cpu_cycle());
     }
 
     pub fn tick(bus: &mut Bus) {
-        let apu_regs = &mut bus.apu_regs;
-        let clock = &mut bus.master_clock.apu_clock;
+        let Bus {
+            apu_regs,
+            master_clock: MasterClock { apu_clock: clock, ..},
+            ..
+        } = bus;
         match clock.parity() {
             CycleParity::Get => {
                 if apu_regs.frame_irq_status_clear_pending {
@@ -186,7 +199,7 @@ impl ApuRegisters {
         apu_regs.triangle.tick();
         apu_regs.dmc.tick(&mut bus.dmc_dma);
 
-        if clock.frame_irq_allowed() {
+        if clock.is_in_frame_irq_window() && apu_regs.soft_clk_control.mode() == StepMode::FourStep {
             apu_regs.frame_irq_status = if clock.cpu_cycle() == 0 {
                 !apu_regs.suppress_frame_irq
             } else {

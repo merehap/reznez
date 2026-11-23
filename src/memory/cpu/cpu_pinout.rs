@@ -3,6 +3,7 @@ use crate::cpu::irq_latch::IrqLatch;
 use crate::cpu::nmi_latch::NmiLatch;
 use crate::cpu::rst_latch::RstLatch;
 use crate::memory::cpu::cpu_address::CpuAddress;
+use crate::memory::signal_level::ActiveHigh;
 use crate::memory::signal_level::ActiveLow;
 use crate::ppu::vblank_interrupt_handler::VBlankInterruptHandler;
 
@@ -109,6 +110,11 @@ impl CpuPinout {
 
     pub fn assert_frame_irq(bus: &mut Bus) {
         bus.cpu_pinout.frame_irq_asserted = true;
+        IrqLatch::update(bus);
+    }
+
+    pub fn set_frame_irq(bus: &mut Bus, frame_irq: ActiveHigh) {
+        bus.cpu_pinout.frame_irq_asserted = frame_irq.is_active();
         IrqLatch::update(bus);
     }
 

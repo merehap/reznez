@@ -12,6 +12,7 @@ use num_traits::FromPrimitive;
 use crate::apu::apu::Apu;
 use crate::apu::apu_clock::ApuClock;
 use crate::apu::apu_registers::ApuRegisters;
+use crate::apu::soft_clk_control::SoftClkControl;
 use crate::cartridge::cartridge::Cartridge;
 use crate::cartridge::cartridge_metadata::CartridgeMetadataBuilder;
 use crate::cartridge::header_db::HeaderDb;
@@ -245,7 +246,11 @@ impl Nes {
 
     pub fn step(&mut self, frame: &mut Frame) -> StepResult {
         let mut step = None;
-        let end_reached = self.bus.master_clock.tick(&mut self.bus.signals);
+        let end_reached = self.bus.master_clock.tick(&mut self.bus.signals, &self.bus.apu_regs.soft_clk_control);
+        if self.bus.master_clock.apu {
+            // The APU clock updated, so we may have moved in or out of the frame IRQ window.
+            SoftClkControl::update(&mut self.bus);
+        }
 
         if self.diff_logging_enabled && log::log_enabled!(target: "masterclock", log::Level::Info) {
             let master_clock = self.bus.master_clock();

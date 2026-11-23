@@ -1,6 +1,7 @@
 use std::fmt;
 
 use crate::apu::apu_clock::ApuClock;
+use crate::apu::soft_clk_control::SoftClkControl;
 use crate::ppu::ppu_clock::PpuClock;
 use crate::signals::Signals;
 
@@ -79,7 +80,7 @@ impl MasterClock {
         self.ppu_offset.checked_sub(1).unwrap_or(7)
     }
 
-    pub fn tick(&mut self, signals: &mut Signals) -> bool {
+    pub fn tick(&mut self, signals: &mut Signals, soft_clk_control: &SoftClkControl) -> bool {
         self.m2_event = None;
         self.ppu_first_half = false;
         self.ppu_second_half = false;
@@ -124,7 +125,7 @@ impl MasterClock {
 
         if self.cpu_offset == 0 {
             self.apu = true;
-            self.apu_clock.tick();
+            self.apu_clock.tick(soft_clk_control);
         }
 
         self.master_cycle += 1;
@@ -146,8 +147,9 @@ impl fmt::Display for MasterClock {
         writeln!(f, " 00.0 00.5 01.0 01.5 02.0 02.5 03.0 03.5 04.0 04.5 05.0 05.5 06.0 06.5 07.0 07.5 08.0 08.5 09.0 09.5 10.0 10.5 11.0 11.5")?;
 
         let mut signals = Signals::new();
+        let scc = SoftClkControl::new();
         loop {
-            let end_reached = dummy.tick(&mut signals);
+            let end_reached = dummy.tick(&mut signals, &scc);
 
             let cpu_stage = match dummy.m2_event {
                 None | Some(M2Event::EndOfLow) | Some(M2Event::EndOfHigh) => "",
