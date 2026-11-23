@@ -10,6 +10,14 @@ pub struct ApuClock {
     is_in_frame_irq_window: bool,
 
     restart_status: ClockResetStatus,
+
+    quarter_frame: bool,
+    half_frame: bool,
+
+    // Whenever a quarter or half frame signal occurs, recurrence is suppressed for 2 cycles.
+    // This is the basis of apu_test_2, motivation described here:
+    // https://forums.nesdev.org/viewtopic.php?t=11174&sid=fe21b7f101cf155ca56eda5287c14c89
+    counter_suppression_cycles: u8,
 }
 
 impl ApuClock {
@@ -24,6 +32,11 @@ impl ApuClock {
             is_in_frame_irq_window: false,
 
             restart_status: ClockResetStatus::IDLE,
+
+            quarter_frame: false,
+            half_frame: false,
+
+            counter_suppression_cycles: 0,
         }
     }
 
@@ -32,7 +45,6 @@ impl ApuClock {
         self.cpu_cycle = 0;
         self.is_in_frame_irq_window = false;
     }
-
 
     pub fn restart_pending(&self) -> bool {
         self.restart_status != ClockResetStatus::IDLE
@@ -44,6 +56,15 @@ impl ApuClock {
 
     pub fn prepare_to_restart(&mut self) {
         self.restart_status.initialize();
+    }
+
+    pub fn quarter_frame(&self) -> bool {
+        self.quarter_frame
+    }
+
+    pub fn half_frame(&self) -> bool {
+        assert!(self.quarter_frame);
+        self.half_frame
     }
 
     // Called every CPU cycle (not APU cycle)
@@ -61,6 +82,11 @@ impl ApuClock {
 
         self.cpu_cycle %= 2 * self.step_mode.frame_length();
 
+        if self.counter_suppression_cycles > 0 {
+            self.counter_suppression_cycles -= 1;
+        }
+
+        let mut force_half_frame = false;
         if self.parity == CycleParity::Get {
             self.restart_status.tick();
             if self.restart_status.ready {
@@ -71,7 +97,24 @@ impl ApuClock {
                 );
                 self.reset();
                 self.step_mode = self.pending_step_mode;
+                if self.step_mode == StepMode::FiveStep && self.counter_suppression_cycles == 0 {
+                    force_half_frame = true;
+                }
             }
+        }
+
+        (self.quarter_frame, self.half_frame) = match (self.cpu_cycle(), self.step_mode()) {
+            _ if force_half_frame       => (true, true),
+            (7457 , _                 ) => (true, false), // First quarter
+            (14913, _                 ) => (true, true),  // Second quarter (first half)
+            (22371, _                 ) => (true, false), // Third quarter
+            (29829, StepMode::FourStep) => (true, true),  // Final quarter (final half), 4-step
+            (37281, StepMode::FiveStep) => (true, true),  // Final quarter (final half), 5-step
+            _ => (false, false),
+        };
+
+        if self.quarter_frame {
+            self.counter_suppression_cycles = 2;
         }
     }
 

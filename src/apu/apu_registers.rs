@@ -37,11 +37,6 @@ pub struct ApuRegisters {
     frame_irq_status: bool,
     suppress_frame_irq: bool,
     frame_irq_status_clear_pending: bool,
-
-    // Whenever a quarter or half frame signal occurs, recurrence is suppressed for 2 cycles.
-    // This is the basis of apu_test_2, motivation described here:
-    // https://forums.nesdev.org/viewtopic.php?t=11174&sid=fe21b7f101cf155ca56eda5287c14c89
-    counter_suppression_cycles: u8,
 }
 
 impl ApuRegisters {
@@ -66,8 +61,6 @@ impl ApuRegisters {
             frame_irq_status: false,
             suppress_frame_irq: false,
             frame_irq_status_clear_pending: false,
-
-            counter_suppression_cycles: 0,
         }
     }
 
@@ -156,53 +149,29 @@ impl ApuRegisters {
     }
 
     pub fn tick(bus: &mut Bus) {
-        if bus.apu_regs.counter_suppression_cycles > 0 {
-            bus.apu_regs.counter_suppression_cycles -= 1;
-        }
-
-        let mut force_half_frame = false;
-        match bus.master_clock.apu_clock.parity() {
+        let apu_regs = &mut bus.apu_regs;
+        let clock = &mut bus.master_clock.apu_clock;
+        match clock.parity() {
             CycleParity::Get => {
-                let clock = &mut bus.master_clock.apu_clock;
-                let apu_regs = &mut bus.apu_regs;
-                if clock.ready_for_restart() {
-                    if clock.step_mode() == StepMode::FiveStep && apu_regs.counter_suppression_cycles == 0 {
-                        force_half_frame = true;
-                    }
-                }
-
                 if apu_regs.frame_irq_status_clear_pending {
                     apu_regs.frame_irq_status = false;
                     apu_regs.frame_irq_status_clear_pending = false;
                 }
             }
             CycleParity::Put => {
-                let apu_regs = &mut bus.apu_regs;
                 apu_regs.pulse_1.tick_put();
                 apu_regs.pulse_2.tick_put();
                 apu_regs.noise.tick_put();
             }
         }
 
-        let apu_regs = &mut bus.apu_regs;
-        let clock = &mut bus.master_clock.apu_clock;
-        let (quarter_frame, half_frame) = match (clock.cpu_cycle(), clock.step_mode()) {
-            (7457 , _                 ) => (true, false), // First quarter
-            (14913, _                 ) => (true, true),  // Second quarter (first half)
-            (22371, _                 ) => (true, false), // Third quarter
-            (29829, StepMode::FourStep) => (true, true),  // Final quarter (final half), 4-step
-            (37281, StepMode::FiveStep) => (true, true),  // Final quarter (final half), 5-step
-            _ => (false, false),
-        };
-
-        if quarter_frame || force_half_frame {
+        if clock.quarter_frame() {
             apu_regs.pulse_1.tick_envelope();
             apu_regs.pulse_2.tick_envelope();
             apu_regs.noise.tick_envelope();
             apu_regs.triangle.decrement_linear_counter();
-            apu_regs.counter_suppression_cycles = 2;
 
-            if half_frame || force_half_frame {
+            if clock.half_frame() {
                 apu_regs.decrement_length_counters(clock);
                 apu_regs.pulse_1.tick_sweep();
                 apu_regs.pulse_2.tick_sweep();
