@@ -63,6 +63,15 @@ impl ApuClock {
 
         if self.parity == CycleParity::Get {
             self.restart_status.tick();
+            if self.restart_status.ready {
+                log::info!(
+                    target: "apuevents",
+                    "APU frame counter: Resetting APU cycle and setting step mode: {:?}. Skipped APU Cycle: {}",
+                    self.pending_step_mode, self.cpu_cycle,
+                );
+                self.reset();
+                self.step_mode = self.pending_step_mode;
+            }
         }
     }
 

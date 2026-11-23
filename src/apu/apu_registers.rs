@@ -165,15 +165,7 @@ impl ApuRegisters {
             CycleParity::Get => {
                 let clock = &mut bus.master_clock.apu_clock;
                 let apu_regs = &mut bus.apu_regs;
-                let apu_cycle = clock.cpu_cycle();
                 if clock.ready_for_restart() {
-                    info!(
-                        target: "apuevents",
-                        "APU frame counter: Resetting APU cycle and setting step mode: {:?}. Skipped APU Cycle: {apu_cycle}",
-                        clock.pending_step_mode,
-                    );
-                    clock.reset();
-                    clock.set_step_mode(clock.pending_step_mode);
                     if clock.step_mode() == StepMode::FiveStep && apu_regs.counter_suppression_cycles == 0 {
                         force_half_frame = true;
                     }
