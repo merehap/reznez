@@ -793,10 +793,9 @@ impl Cpu {
             }
 
         } else {
+            bus.master_clock.apu_clock.tick(&bus.apu_regs.soft_clk_control);
             Signals::set_read_4015(bus, ActiveLow::Inactive);
             Signals::set_write_4017(bus, ActiveHigh::Inactive);
-            bus.master_clock.apu_clock.tick(&bus.apu_regs.soft_clk_control);
-            SoftClkControl::update(bus);
 
             if bus.cpu.clear_power_on_rst {
                 bus.cpu.clear_power_on_rst = false;

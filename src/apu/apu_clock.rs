@@ -72,15 +72,15 @@ impl ApuClock {
         self.parity.toggle();
         self.total_cpu_cycles += 1;
         self.cpu_cycle += 1;
+        self.cpu_cycle %= 2 * soft_clk_control.mode().frame_length();
+
         if self.apu_cycle() == soft_clk_control.mode().frame_length() - 1 {
             self.is_in_frame_irq_window = true;
         }
 
-        if self.cpu_cycle == 1 {
+        if self.cpu_cycle == 0 {
             self.is_in_frame_irq_window = false;
         }
-
-        self.cpu_cycle %= 2 * soft_clk_control.mode().frame_length();
 
         if self.counter_suppression_cycles > 0 {
             self.counter_suppression_cycles -= 1;
