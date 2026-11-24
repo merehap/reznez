@@ -194,6 +194,8 @@ impl Cpu {
 
     pub fn step_m2_falling(bus: &mut Bus, mapper: &mut dyn Mapper) {
         Cpu::set_phi2(bus, ActiveHigh::Inactive);
+        Signals::set_read_4015(bus, ActiveLow::Inactive);
+        Signals::set_write_4017(bus, ActiveHigh::Inactive);
 
         if bus.cpu_pinout.reset().is_active() {
             // The CPU doesn't do anything while the RESET button is held down.
@@ -333,9 +335,6 @@ impl Cpu {
             signals.write_2001 = false;
             signals.ppu_dot_skip_enabled = ppu_regs.background_enabled() || ppu_regs.sprites_enabled();
         }
-
-        Signals::set_read_4015(bus, ActiveLow::Inactive);
-        Signals::set_write_4017(bus, ActiveHigh::Inactive);
     }
 
     fn execute_step_action(bus: &mut Bus, action: StepAction, value: u8) {
