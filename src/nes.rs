@@ -259,7 +259,7 @@ impl Nes {
                 master_clock.ppu_clock().scanline(),
                 master_clock.ppu_clock().cycle(),
                 master_clock.apu_clock.apu_cycle(),
-                master_clock.apu_clock.parity(),
+                master_clock.apu_clock.parity().to_phi_aware_string(self.bus.cpu.phi2),
             );
         }
 

@@ -214,6 +214,16 @@ impl CycleParity {
             Self::Put => *self = Self::Get,
         }
     }
+
+    pub fn to_phi_aware_string(&self, phi2: ActiveHigh) -> String {
+        if self.ackl1(phi2).is_active() {
+            "get".to_owned()
+        } else if self.ackl2(phi2).is_active() {
+            "put".to_owned()
+        } else {
+            "".to_owned()
+        }
+    }
 }
 
 impl fmt::Display for CycleParity {
