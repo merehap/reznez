@@ -40,9 +40,6 @@ pub struct ApuRegisters {
     pub soft_clk_control: SoftClkControl,
 
     dmc_enabled: bool,
-    frame_irq_status: bool,
-    suppress_frame_irq: bool,
-    frame_irq_status_clear_pending: bool,
 }
 
 impl ApuRegisters {
@@ -66,9 +63,6 @@ impl ApuRegisters {
             soft_clk_control: SoftClkControl::new(),
 
             dmc_enabled: false,
-            frame_irq_status: false,
-            suppress_frame_irq: false,
-            frame_irq_status_clear_pending: false,
         }
     }
 
@@ -79,14 +73,13 @@ impl ApuRegisters {
         // At reset, $4017 should should be rewritten with last value written
         bus.master_clock.apu_clock.reset();
         info!(target: "apuevents", "Frame IRQ acknowledged by RESET. APU Cycle: {}", bus.apu_clock().cpu_cycle());
-        CpuPinout::acknowledge_frame_irq(bus);
-        bus.apu_regs.frame_irq_status = false;
+        //CpuPinout::acknowledge_frame_irq(bus);
     }
 
     // Peek 0x4015
     pub fn peek_status(&self, cpu_pinout: &CpuPinout, dma: &DmcDma) -> ReadResult {
         let i = cpu_pinout.dmc_irq_asserted();
-        let f = self.frame_irq_status;
+        let f = self.soft_clk_control.d_out_status().is_high();
         let d = self.dmc_enabled && dma.enabled();
         let n = self.noise.active();
         let t = self.triangle.active();
@@ -100,17 +93,14 @@ impl ApuRegisters {
         Signals::set_read_4015(bus, ActiveLow::Active);
 
         if bus.cpu_pinout.frame_irq_asserted() {
-            CpuPinout::acknowledge_frame_irq(bus);
+            //CpuPinout::acknowledge_frame_irq(bus);
             info!(target: "apuevents", "Frame IRQ acknowledged by APUSTATUS read. Flag will be cleared on the next GET cycle. APU Cycle: {}",
                 bus.master_clock.apu_clock.cpu_cycle());
         }
 
         let Bus { apu_regs, cpu_pinout, dmc_dma, ..} = bus;
 
-        let status = apu_regs.peek_status(cpu_pinout, dmc_dma);
-        // Clearing the Frame IRQ status flag must be delayed until the next GET cycle.
-        apu_regs.frame_irq_status_clear_pending = true;
-        status
+        apu_regs.peek_status(cpu_pinout, dmc_dma)
     }
 
     // Write 0x4015
@@ -144,18 +134,16 @@ impl ApuRegisters {
         let value = bus.cpu_pinout.data_bus;
         use StepMode::*;
         let pending_step_mode = if value & 0b1000_0000 == 0 { FourStep } else { FiveStep };
-        bus.apu_regs.suppress_frame_irq = value & 0b0100_0000 != 0;
-        if bus.apu_regs.suppress_frame_irq {
+        let suppress_frame_irq = value & 0b0100_0000 != 0;
+        if suppress_frame_irq {
             info!(target: "apuevents", "Frame IRQ acknowledged by Frame Counter write. APU Cycle: {}", bus.apu_clock().cpu_cycle());
-            CpuPinout::acknowledge_frame_irq(bus);
-            // Clearing the Frame IRQ status flag must be delayed until the next GET cycle.
-            bus.apu_regs.frame_irq_status_clear_pending = true;
+            //CpuPinout::acknowledge_frame_irq(bus);
         }
 
         bus.master_clock.apu_clock.prepare_to_restart();
 
         info!(target: "apuevents", "Frame counter write: {pending_step_mode:?}, Suppress IRQ: {}, APU Cycle: {}",
-            bus.apu_regs.suppress_frame_irq, bus.apu_clock().cpu_cycle());
+            suppress_frame_irq, bus.apu_clock().cpu_cycle());
     }
 
     pub fn tick(bus: &mut Bus) {
@@ -165,12 +153,7 @@ impl ApuRegisters {
             ..
         } = bus;
         match clock.parity() {
-            CycleParity::Get => {
-                if apu_regs.frame_irq_status_clear_pending {
-                    apu_regs.frame_irq_status = false;
-                    apu_regs.frame_irq_status_clear_pending = false;
-                }
-            }
+            CycleParity::Get => {}
             CycleParity::Put => {
                 apu_regs.pulse_1.tick_put();
                 apu_regs.pulse_2.tick_put();
@@ -198,18 +181,6 @@ impl ApuRegisters {
 
         apu_regs.triangle.tick();
         apu_regs.dmc.tick(&mut bus.dmc_dma);
-
-        if clock.is_in_frame_irq_window() && apu_regs.soft_clk_control.mode() == StepMode::FourStep {
-            apu_regs.frame_irq_status = if clock.cpu_cycle() == 0 {
-                !apu_regs.suppress_frame_irq
-            } else {
-                true
-            };
-
-            if !apu_regs.suppress_frame_irq {
-                CpuPinout::assert_frame_irq(bus);
-            }
-        }
     }
 
     fn decrement_length_counters(&mut self, clock: &ApuClock) {

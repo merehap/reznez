@@ -103,16 +103,6 @@ impl CpuPinout {
         self.frame_irq_asserted
     }
 
-    pub fn acknowledge_frame_irq(bus: &mut Bus) {
-        bus.cpu_pinout.frame_irq_asserted = false;
-        IrqLatch::update(bus);
-    }
-
-    pub fn assert_frame_irq(bus: &mut Bus) {
-        bus.cpu_pinout.frame_irq_asserted = true;
-        IrqLatch::update(bus);
-    }
-
     pub fn set_frame_irq(bus: &mut Bus, frame_irq: ActiveHigh) {
         bus.cpu_pinout.frame_irq_asserted = frame_irq.is_active();
         IrqLatch::update(bus);

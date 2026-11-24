@@ -205,7 +205,7 @@ impl Nes {
         info!("ROM loaded (Full CRC: 0x{:X}  PRG CRC: 0x{:X})", metadata.full_hash, metadata.prg_rom_hash);
         info!("{metadata}");
 
-        log::info!(target: "logmasterclock", "{}", bus.master_clock);
+        log::info!(target: "masterclock", "{}", bus.master_clock);
 
         Ok((mapper, bus, metadata_resolver))
     }

@@ -9,6 +9,7 @@ use crate::circuit::sr_latch::SRInputs;
 use crate::circuit::sr_latch::SRLatch;
 use crate::cpu::cpu::Cpu;
 use crate::master_clock::MasterClock;
+use crate::memory::cpu::cpu_pinout::CpuPinout;
 use crate::memory::signal_level::ActiveHigh;
 use crate::memory::signal_level::SignalLevel;
 
@@ -99,5 +100,8 @@ impl SoftClkControl {
             e: *ackl1,
             d: scc.int_ff.nq(),
         });
+
+        let frame_irq = scc.int_ff.q().into();
+        CpuPinout::set_frame_irq(bus, frame_irq);
     }
 }
