@@ -193,10 +193,6 @@ impl Cpu {
     }
 
     pub fn step_m2_falling(bus: &mut Bus, mapper: &mut dyn Mapper) {
-        Cpu::set_phi2(bus, ActiveHigh::Inactive);
-        Signals::set_read_4015(bus, ActiveLow::Inactive);
-        Signals::set_write_4017(bus, ActiveHigh::Inactive);
-
         if bus.cpu_pinout.reset().is_active() {
             // The CPU doesn't do anything while the RESET button is held down.
             return;
@@ -273,10 +269,6 @@ impl Cpu {
             ActiveLow::Inactive
         };
         PpuPinout::set_data_bus_enabled(bus, dbe);
-    }
-
-    pub fn step_phi2_rise(bus: &mut Bus) {
-        Cpu::set_phi2(bus, ActiveHigh::Active);
     }
 
     pub fn step_m2_middle_of_high(bus: &mut Bus, mapper: &mut dyn Mapper) -> Option<Step> {
@@ -791,7 +783,7 @@ impl Cpu {
         }
     }
 
-    fn set_phi2(bus: &mut Bus, value: ActiveHigh) {
+    pub fn set_phi2(bus: &mut Bus, value: ActiveHigh) {
         bus.cpu.phi2 = value;
         if bus.cpu.phi2.is_active() {
             // TODO: All write_XXXX signals should be activated here.
@@ -799,7 +791,13 @@ impl Cpu {
                 FriendlyCpuAddress::Controller2AndFrameCounter => Signals::set_write_4017(bus, ActiveHigh::Active),
                 _ => {}
             }
+
         } else {
+            Signals::set_read_4015(bus, ActiveLow::Inactive);
+            Signals::set_write_4017(bus, ActiveHigh::Inactive);
+            bus.master_clock.apu_clock.tick(&bus.apu_regs.soft_clk_control);
+            SoftClkControl::update(bus);
+
             if bus.cpu.clear_power_on_rst {
                 bus.cpu.clear_power_on_rst = false;
                 CpuPinout::set_reset(bus, ActiveLow::Inactive);
@@ -814,7 +812,6 @@ impl Cpu {
         }
 
         SoftClkControl::update(bus);
-
         RstLatch::update(bus);
         IrqLatch::update(bus);
         NmiLatch::update(bus);

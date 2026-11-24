@@ -1,9 +1,10 @@
 use std::fmt;
 
 use crate::apu::apu_clock::ApuClock;
-use crate::apu::soft_clk_control::SoftClkControl;
+use crate::bus::Bus;
+use crate::cpu::cpu::Cpu;
+use crate::memory::signal_level::ActiveHigh;
 use crate::ppu::ppu_clock::PpuClock;
-use crate::signals::Signals;
 
 // Master half-cycles
 const PERIOD: u64 = 24;
@@ -80,25 +81,31 @@ impl MasterClock {
         self.ppu_offset.checked_sub(1).unwrap_or(7)
     }
 
-    pub fn tick(&mut self, signals: &mut Signals, soft_clk_control: &SoftClkControl) -> bool {
-        self.m2_event = None;
-        self.ppu_first_half = false;
-        self.ppu_second_half = false;
-        self.apu = false;
-        self.is_last_dot_of_frame = false;
+    pub fn tick(bus: &mut Bus) -> bool {
+        bus.master_clock.m2_event = None;
+        bus.master_clock.ppu_first_half = false;
+        bus.master_clock.ppu_second_half = false;
+        bus.master_clock.apu = false;
+        bus.master_clock.is_last_dot_of_frame = false;
 
-        if self.cpu_offset == 24 {
-            self.cpu_offset = 0;
-            self.cpu_cycle += 1;
+        if bus.master_clock.cpu_offset == 24 {
+            bus.master_clock.cpu_offset = 0;
+            bus.master_clock.cpu_cycle += 1;
         }
 
-        self.m2_event = match self.cpu_offset {
-            0 => Some(M2Event::Fall),
+        bus.master_clock.m2_event = match bus.master_clock.cpu_offset {
+            0 => {
+                Cpu::set_phi2(bus, ActiveHigh::Inactive);
+                Some(M2Event::Fall)
+            }
             4 => Some(M2Event::ReadWriteSelect),
             8 => Some(M2Event::EndOfLow),
             9 => Some(M2Event::Rise),
             11 => Some(M2Event::ChipSelected),
-            12 => Some(M2Event::Phi2Rise),
+            12 => {
+                Cpu::set_phi2(bus, ActiveHigh::Active);
+                Some(M2Event::Phi2Rise)
+            }
             14 => Some(M2Event::DataBusReady),
             17 => Some(M2Event::Read),
             23 => Some(M2Event::EndOfHigh),
@@ -107,38 +114,40 @@ impl MasterClock {
         };
 
         //log::info!("Master clock half cycle {}", self.cpu_offset);
-        if self.ppu_offset == 8 {
-            self.ppu_offset = 0;
+        if bus.master_clock.ppu_offset == 8 {
+            bus.master_clock.ppu_offset = 0;
         }
 
-        match self.ppu_offset {
+        match bus.master_clock.ppu_offset {
             0 => {
-                self.is_last_dot_of_frame = self.ppu_clock.tick(signals).is_some();
-                self.ppu_first_half = true;
+                bus.master_clock.is_last_dot_of_frame = bus.master_clock.ppu_clock.tick(&mut bus.signals).is_some();
+                bus.master_clock.ppu_first_half = true;
             }
             4 => {
-                self.ppu_second_half = true;
+                bus.master_clock.ppu_second_half = true;
             }
             0..=7 => {}
             8.. => unreachable!(),
         }
 
-        if self.cpu_offset == 0 {
-            self.apu = true;
-            self.apu_clock.tick(soft_clk_control);
+        if bus.master_clock.cpu_offset == 0 {
+            bus.master_clock.apu = true;
         }
 
-        self.master_cycle += 1;
-        self.cpu_offset += 1;
-        self.ppu_offset += 1;
+        bus.master_clock.master_cycle += 1;
+        bus.master_clock.cpu_offset += 1;
+        bus.master_clock.ppu_offset += 1;
 
-        let end_reached = self.master_cycle.is_multiple_of(PERIOD);
+        let end_reached = bus.master_clock.master_cycle.is_multiple_of(PERIOD);
         end_reached
     }
 }
 
 impl fmt::Display for MasterClock {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "")
+        // TODO: Make this work again
+        /*
         let mut dummy = self.clone();
         dummy.cpu_offset = 0;
         dummy.ppu_offset = 0;
@@ -178,6 +187,7 @@ impl fmt::Display for MasterClock {
         }
 
         writeln!(f, "|")
+        */
     }
 }
 

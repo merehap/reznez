@@ -245,7 +245,7 @@ impl Nes {
 
     pub fn step(&mut self, frame: &mut Frame) -> StepResult {
         let mut step = None;
-        let end_reached = self.bus.master_clock.tick(&mut self.bus.signals, &self.bus.apu_regs.soft_clk_control);
+        let end_reached = MasterClock::tick(&mut self.bus);
 
         if self.diff_logging_enabled && log::log_enabled!(target: "masterclock", log::Level::Info) {
             let master_clock = self.bus.master_clock();
@@ -272,7 +272,7 @@ impl Nes {
                 Cpu::step_chip_selected(&mut self.bus);
                 Ppu::ppusel(&mut self.bus);
             }
-            Some(M2Event::Phi2Rise) => Cpu::step_phi2_rise(&mut self.bus),
+            Some(M2Event::Phi2Rise) => { /* Nothing more to do. */ }
             Some(M2Event::DataBusReady) => Ppu::cpu_data_bus_ready(&mut self.bus),
             Some(M2Event::Read) => step = self.cpu_step_middle_of_m2_high(),
             Some(M2Event::EndOfHigh) => Cpu::step_end_of_m2_high(&mut self.bus),
