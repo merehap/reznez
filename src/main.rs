@@ -24,6 +24,7 @@ mod config;
 mod controller;
 mod counter;
 mod cpu;
+mod dmc;
 mod gui;
 mod logging;
 mod mapper;

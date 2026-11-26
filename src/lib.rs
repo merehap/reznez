@@ -23,6 +23,7 @@ pub mod config;
 pub mod controller;
 pub mod counter;
 pub mod cpu;
+pub mod dmc;
 pub mod gui;
 pub mod logging;
 pub mod mapper;
