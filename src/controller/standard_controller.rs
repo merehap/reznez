@@ -8,8 +8,8 @@ use crate::memory::read_result::ReadResult;
 // https://wiki.nesdev.com/w/index.php/Controller_reading_code
 #[derive(Clone, Copy)]
 pub struct StandardController {
-    strobe_mode: StrobeMode,
-    pending_strobe_mode: Option<StrobeMode>,
+    strobe: bool,
+    pending_strobe: bool,
     selected_button: Option<Button>,
     button_statuses: ButtonStatuses,
 }
@@ -17,8 +17,8 @@ pub struct StandardController {
 impl StandardController {
     pub fn new() -> StandardController {
         StandardController {
-            strobe_mode: StrobeMode::On,
-            pending_strobe_mode: None,
+            strobe: false,
+            pending_strobe: false,
             selected_button: Some(Button::A),
             button_statuses: ButtonStatuses::ALL_UNPRESSED,
         }
@@ -39,7 +39,7 @@ impl StandardController {
     // Read 0x4016 and 0x4017
     pub fn read_status(&mut self) -> ReadResult {
         let status = self.peek_status();
-        if self.strobe_mode == StrobeMode::Off {
+        if !self.strobe {
             // Advance to the next button for the next read.
             self.selected_button = self.selected_button.and_then(Button::next);
         }
@@ -49,28 +49,19 @@ impl StandardController {
 
     // Called on every PUT cycle
     pub fn tick(&mut self) {
-        if let Some(strobe_mode) = self.pending_strobe_mode.take() {
-            self.strobe_mode = strobe_mode;
-            if strobe_mode == StrobeMode::On {
-                self.selected_button = Some(Button::A);
-            }
+        self.strobe = self.pending_strobe;
+        if self.strobe {
+            self.selected_button = Some(Button::A);
         }
     }
 
     pub fn change_strobe(&mut self, value: u8) {
-        let mode = if value & 1 == 0 { StrobeMode::Off } else { StrobeMode::On };
-        self.pending_strobe_mode = Some(mode);
+        self.pending_strobe = value & 1 == 1;
     }
 
     pub fn set_button_status(&mut self, button: Button, status: ButtonStatus) {
         self.button_statuses[button] = status;
     }
-}
-
-#[derive(PartialEq, Eq, Clone, Copy)]
-pub enum StrobeMode {
-    Off,
-    On,
 }
 
 #[derive(PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Debug, FromPrimitive)]
