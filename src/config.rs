@@ -4,7 +4,7 @@ use std::str::FromStr;
 
 use structopt::StructOpt;
 
-use crate::controller::joypad::{Button, ButtonStatus};
+use crate::controller::standard_controller::{Button, ButtonStatus};
 use crate::gui::egui_gui::EguiGui;
 use crate::gui::gui::Gui;
 use crate::gui::no_gui::NoGui;

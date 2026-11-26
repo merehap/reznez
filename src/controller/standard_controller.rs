@@ -7,16 +7,16 @@ use crate::memory::read_result::ReadResult;
 
 // https://wiki.nesdev.com/w/index.php/Controller_reading_code
 #[derive(Clone, Copy)]
-pub struct Joypad {
+pub struct StandardController {
     strobe_mode: StrobeMode,
     pending_strobe_mode: Option<StrobeMode>,
     selected_button: Option<Button>,
     button_statuses: ButtonStatuses,
 }
 
-impl Joypad {
-    pub fn new() -> Joypad {
-        Joypad {
+impl StandardController {
+    pub fn new() -> StandardController {
+        StandardController {
             strobe_mode: StrobeMode::On,
             pending_strobe_mode: None,
             selected_button: Some(Button::A),

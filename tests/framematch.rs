@@ -11,7 +11,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 use dashmap::DashMap;
 use rayon::prelude::*;
 use reznez::cartridge::header_db::HeaderDb;
-use reznez::controller::joypad::{Button, ButtonStatus};
+use reznez::controller::standard_controller::{Button, ButtonStatus};
 use reznez::gui::gui::Events;
 use reznez::ppu::pixel_index::{PixelColumn, PixelRow};
 use reznez::ppu::render::frame::Frame;

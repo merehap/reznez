@@ -2,7 +2,7 @@ use crate::apu::apu::Apu;
 use crate::apu::apu_clock::ApuClock;
 use crate::apu::apu_registers::ApuRegisters;
 use crate::apu::dmc::Dmc;
-use crate::controller::joypad::Joypad;
+use crate::controller::standard_controller::StandardController;
 use crate::cpu::cpu::Cpu;
 use crate::cpu::dmc_dma::DmcDma;
 use crate::cpu::oam_dma::OamDma;
@@ -58,8 +58,8 @@ pub struct Bus {
     pub master_clock: MasterClock,
     pub dmc_dma: DmcDma,
     pub oam_dma: OamDma,
-    pub joypad1: Joypad,
-    pub joypad2: Joypad,
+    pub joypad1: StandardController,
+    pub joypad2: StandardController,
 
     // Registers
     pub ppu_regs: PpuRegisters,
@@ -114,8 +114,8 @@ impl Bus {
             master_clock,
             dmc_dma: DmcDma::IDLE,
             oam_dma: OamDma::IDLE,
-            joypad1: Joypad::new(),
-            joypad2: Joypad::new(),
+            joypad1: StandardController::new(),
+            joypad2: StandardController::new(),
 
             ppu_regs: PpuRegisters::new(),
             apu_regs: ApuRegisters::new(),

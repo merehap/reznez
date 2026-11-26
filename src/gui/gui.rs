@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime};
 use log::{info, warn};
 
 use crate::config::{Config, Event};
-use crate::controller::joypad::{Button, ButtonStatus};
+use crate::controller::standard_controller::{Button, ButtonStatus};
 use crate::nes::Nes;
 use crate::ppu::render::frame::Frame;
 use crate::ppu::render::frame_rate::TargetFrameRate;

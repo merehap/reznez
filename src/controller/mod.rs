@@ -1,1 +1,1 @@
-pub mod joypad;
+pub mod standard_controller;

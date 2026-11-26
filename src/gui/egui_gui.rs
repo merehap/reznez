@@ -19,7 +19,7 @@ use winit::window::{Window, WindowId};
 use winit_input_helper::WinitInputHelper;
 
 use crate::config::Config;
-use crate::controller::joypad::{Button, ButtonStatus};
+use crate::controller::standard_controller::{Button, ButtonStatus};
 use crate::gui::gui::{Gui, Events};
 use crate::gui::window_renderer::{FlowControl, WindowRenderer};
 use crate::gui::window_renderers::primary_renderer::PrimaryRenderer;
