@@ -1,9 +1,11 @@
 use ux::u7;
 
 use crate::dmc::address_counter::AddressCounter;
+use crate::dmc::address_register::AddressRegister;
 use crate::dmc::control::Control;
 use crate::dmc::control_register::ControlRegister;
 use crate::dmc::output::Output;
+use crate::dmc::sample_counter_register::SampleCounterRegister;
 use crate::memory::cpu::cpu_address::CpuAddress;
 use crate::memory::signal_level::ActiveHigh;
 use crate::memory::signal_level::ActiveLow;
@@ -25,9 +27,14 @@ use crate::memory::signal_level::ActiveLow;
  */
 #[allow(dead_code)]
 pub struct Dmc {
-    control_reg: ControlRegister,
+    control_register: ControlRegister,
     control: Control,
+
+    sample_counter_register: SampleCounterRegister,
+
+    address_counter_register: AddressRegister,
     address_counter: AddressCounter,
+
     output: Output,
 }
 
@@ -43,7 +50,7 @@ impl Dmc {
         self.control.rundmc()
     }
 
-    // Active: DMC gains control of CPU executio
+    // Active: DMC gains control of CPU execution
     pub fn dmcrdy(&self) -> ActiveHigh {
         self.control.dmcrdy()
     }
