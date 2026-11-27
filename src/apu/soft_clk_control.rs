@@ -91,7 +91,7 @@ impl SoftClkControl {
 
         let ff_set = scc.reg_mode.nq() & *apu_clock.frame_irq_window();
         // I'm not sure how reset got inverted here. Maybe it is supposed to be resp() instead?
-        let ff_reset = reading_4015 | scc.reg_mask.q() | !*cpu_pinout.reset();
+        let ff_reset = reading_4015 | scc.reg_mask.q() | *cpu_pinout.res();
         scc.int_ff.update(SRInputs {
             s: ff_set,
             r: ff_reset,

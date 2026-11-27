@@ -49,8 +49,15 @@ impl CpuPinout {
         }
     }
 
-    pub fn reset(&self) -> ActiveLow {
+    // Used by the CPU.
+    pub fn n_res(&self) -> ActiveLow {
         self.reset
+    }
+
+    // Used by the APU. I'm not sure the actual source or timing of this signal since it isn't properly documented in Breaks.
+    // The apu_reset tests pass like this, at least.
+    pub fn res(&self) -> ActiveHigh {
+        (!*self.reset).into()
     }
 
     pub fn set_reset(bus: &mut Bus, value: ActiveLow) {

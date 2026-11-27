@@ -219,7 +219,7 @@ impl Nes {
 
     pub fn step_frame(&mut self, frame: &mut Frame) {
         loop {
-            if self.bus.cpu_pinout.reset().is_active() {
+            if self.bus.cpu_pinout.n_res().is_active() {
                 // Complete the CPU reset, if one is in progress and nearing completion.
                 self.bus.cpu.reset();
                 ApuRegisters::reset(&mut self.bus);
@@ -447,8 +447,8 @@ impl Nes {
             if latest.nmi_signal_detector.set_value_then_detect(self.bus.cpu_pinout.nmi()) {
                 info!("NMI signal went {:?}.", self.bus.cpu_pinout.nmi());
             }
-            if latest.reset_signal_detector.set_value_then_detect(self.bus.cpu_pinout.reset()) {
-                info!("RESET signal went {:?}.", self.bus.cpu_pinout.reset());
+            if latest.reset_signal_detector.set_value_then_detect(self.bus.cpu_pinout.n_res()) {
+                info!("RESET signal went {:?}.", self.bus.cpu_pinout.n_res());
             }
         }
 

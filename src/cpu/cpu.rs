@@ -193,7 +193,7 @@ impl Cpu {
     }
 
     pub fn step_m2_falling(bus: &mut Bus, mapper: &mut dyn Mapper) {
-        if bus.cpu_pinout.reset().is_active() {
+        if bus.cpu_pinout.n_res().is_active() {
             // The CPU doesn't do anything while the RESET button is held down.
             return;
         }
@@ -241,7 +241,7 @@ impl Cpu {
     }
 
     pub fn step_m2_rise(bus: &mut Bus, mapper: &mut dyn Mapper) {
-        if bus.cpu_pinout.reset().is_active() {
+        if bus.cpu_pinout.n_res().is_active() {
             // The CPU doesn't do anything while the RESET button is held down.
             return;
         }
@@ -272,7 +272,7 @@ impl Cpu {
     }
 
     pub fn step_m2_middle_of_high(bus: &mut Bus, mapper: &mut dyn Mapper) -> Option<Step> {
-        if bus.cpu_pinout.reset().is_active() {
+        if bus.cpu_pinout.n_res().is_active() {
             // The CPU doesn't do anything while the RESET button is held down.
             return None;
         }
