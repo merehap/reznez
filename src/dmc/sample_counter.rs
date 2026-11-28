@@ -5,7 +5,7 @@ pub struct SampleCounter {}
 
 #[allow(dead_code)]
 impl SampleCounter {
-    pub fn bout(&self) -> ActiveHigh {
+    pub fn sout(&self) -> ActiveHigh {
         todo!();
     }
 }

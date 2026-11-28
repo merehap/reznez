@@ -223,3 +223,17 @@ impl BitOrAssign for SignalLevel {
         }
     }
 }
+
+pub trait ToSignalLevel {
+    fn to_level(&self) -> SignalLevel;
+}
+
+impl ToSignalLevel for bool {
+    fn to_level(&self) -> SignalLevel {
+        if *self {
+            SignalLevel::High
+        } else {
+            SignalLevel::Low
+        }
+    }
+}

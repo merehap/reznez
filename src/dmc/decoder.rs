@@ -1,11 +1,10 @@
-use ux::u9;
+use ux::{u4, u9};
 
 #[allow(dead_code)]
-pub struct Decoder {}
+const VALUES: [u16; 16] =
+    [0x173, 0x08A, 0x143, 0x0DB, 0x1EE, 0x03F, 0x07D, 0x1D1, 0x009, 0x0DC, 0x0F1, 0x0F9, 0x08D, 0x189, 0x18E, 0x156];
 
 #[allow(dead_code)]
-impl Decoder {
-    pub fn fr_out(&self) -> u9 {
-        todo!();
-    }
+pub fn fr_out(fx: u4) -> u9 {
+    u9::new(VALUES[usize::from(u8::from(fx))])
 }
