@@ -1,4 +1,3 @@
-use crate::memory::cpu::cpu_pinout::CpuPinout;
 use crate::memory::signal_level::ActiveHigh;
 
 #[allow(dead_code)]
@@ -17,9 +16,14 @@ impl SampleCounterRegister {
         self.cnt_out
     }
 
-    pub fn update(&mut self, cpu_pinout: &CpuPinout, write_4013: ActiveHigh) {
+    pub fn update(&mut self, SampleCounterRegisterInputs { write_4013, dx_in }: SampleCounterRegisterInputs) {
         if write_4013.is_active() {
-            self.cnt_out = cpu_pinout.data_bus;
+            self.cnt_out = dx_in;
         }
     }
+}
+
+pub struct SampleCounterRegisterInputs {
+    pub write_4013: ActiveHigh,
+    pub dx_in: u8, // The CPU data bus.
 }

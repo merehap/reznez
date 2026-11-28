@@ -1,8 +1,6 @@
 use splitbits::splitbits_ux;
 use ux::u4;
 
-use crate::memory::cpu::cpu_pinout::CpuPinout;
-
 use crate::memory::signal_level::ActiveHigh;
 use crate::memory::signal_level::ActiveLow;
 
@@ -35,12 +33,17 @@ impl ControlRegister {
         self.loop_mode
     }
 
-    pub fn update(&mut self, cpu_pinout: &CpuPinout, write_4010: ActiveHigh) {
+    pub fn update(&mut self, ControlRegisterInputs { write_4010, dx_in }: ControlRegisterInputs) {
         if write_4010.is_active() {
-            let outputs = splitbits_ux!(cpu_pinout.data_bus, "ffff ..mi");
+            let outputs = splitbits_ux!(dx_in, "ffff ..mi");
             self.f_out = outputs.f;
             self.loop_mode = if outputs.m { ActiveHigh::Active } else { ActiveHigh::Inactive };
             self.irqen = if outputs.i { ActiveLow::Inactive } else { ActiveLow::Active };
         }
     }
+}
+
+pub struct ControlRegisterInputs {
+    pub write_4010: ActiveHigh,
+    pub dx_in: u8, // The CPU data bus.
 }

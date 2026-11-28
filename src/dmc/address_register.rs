@@ -1,4 +1,3 @@
-use crate::memory::cpu::cpu_pinout::CpuPinout;
 use crate::memory::signal_level::ActiveHigh;
 
 #[allow(dead_code)]
@@ -17,9 +16,14 @@ impl AddressRegister {
         self.addr_out
     }
 
-    pub fn update(&mut self, cpu_pinout: &CpuPinout, write_4012: ActiveHigh) {
+    pub fn update(&mut self, ControlRegisterInputs { write_4012, dx_in }: ControlRegisterInputs) {
         if write_4012.is_active() {
-            self.addr_out = cpu_pinout.data_bus;
+            self.addr_out = dx_in;
         }
     }
+}
+
+pub struct ControlRegisterInputs {
+    pub write_4012: ActiveHigh,
+    pub dx_in: u8, // The CPU data bus.
 }
